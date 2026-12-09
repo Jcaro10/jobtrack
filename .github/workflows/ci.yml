@@ -33,8 +33,14 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Test
+      - name: Unit tests
         run: npm test
+
+      - name: API end-to-end tests
+        run: npm run test:e2e -w apps/api
 
       - name: Build
         run: npm run build
+
+      - name: Fail if the build changed tracked files
+        run: git diff --exit-code

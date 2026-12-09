@@ -16,7 +16,7 @@ A Git hook validates every message.
 ```
 
 - **type:** `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`, `perf`, `style`, `build`, `revert`
-- **scope:** `web`, `api`, `ci`, `docs`, `deps`, `repo`
+- **scope:** `web`, `api`, `ci`, `docs`, `deps`, `deps-dev`, `repo`
 
 Examples:
 
@@ -35,6 +35,7 @@ run the same checks CI runs:
 npm run format:check
 npm run lint
 npm test
+npm run test:e2e -w apps/api
 npm run build
 ```
 

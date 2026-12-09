@@ -44,7 +44,7 @@ jobtrack/
 
 ## Getting started
 
-**Requirements:** Node.js 22 or newer (see `.nvmrc`), npm 10+.
+**Requirements:** Node.js 22.22.2 or newer (see `.nvmrc`), npm 10+.
 
 ```bash
 git clone https://github.com/Jcaro10/jobtrack.git
@@ -64,7 +64,8 @@ Run from the repository root:
 | `npm run dev:web`      | Start the frontend in watch mode    |
 | `npm run dev:api`      | Start the API in watch mode         |
 | `npm run lint`         | Lint every app                      |
-| `npm test`             | Run every test suite                |
+| `npm test`             | Run every unit test suite           |
+| `npm run test:e2e`     | Run the API end-to-end tests        |
 | `npm run build`        | Type-check and build every app      |
 | `npm run format`       | Format the whole repo with Prettier |
 | `npm run format:check` | Check formatting without writing    |

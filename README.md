@@ -172,6 +172,11 @@ Run from the repository root:
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Security
+
+See [SECURITY.md](SECURITY.md) to report a vulnerability and for the known,
+accepted `npm audit` findings.
+
 ## License
 
 [MIT](LICENSE)

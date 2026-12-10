@@ -84,6 +84,7 @@ describe('Applications (e2e)', () => {
       ['appliedAt is missing', { ...minimal, appliedAt: undefined }, 'appliedAt'],
       ['appliedAt is not a real date', { ...minimal, appliedAt: '2026-02-30' }, 'appliedAt'],
       ['appliedAt has a time', { ...minimal, appliedAt: '2026-12-01T10:00:00Z' }, 'appliedAt'],
+      ['appliedAt is in year 0000', { ...minimal, appliedAt: '0000-01-01' }, 'appliedAt'],
       ['jobUrl is not a URL', { ...minimal, jobUrl: 'not a url' }, 'jobUrl'],
       ['workMode is unknown', { ...minimal, workMode: 'MARS' }, 'workMode'],
       ['contactEmail is not an email', { ...minimal, contactEmail: 'ana@' }, 'contactEmail'],
@@ -163,6 +164,27 @@ describe('Applications (e2e)', () => {
       expect(new Date(response.body.updatedAt).getTime()).toBeGreaterThanOrEqual(
         new Date(created.body.updatedAt).getTime(),
       );
+    });
+
+    it('clears every optional field sent as null', async () => {
+      const created = await http().post('/applications').send(complete).expect(201);
+      const cleared = {
+        jobUrl: null,
+        location: null,
+        workMode: null,
+        salaryRange: null,
+        notes: null,
+        contactName: null,
+        contactEmail: null,
+        source: null,
+      };
+
+      const response = await http()
+        .patch(`/applications/${created.body.id}`)
+        .send(cleared)
+        .expect(200);
+
+      expect(response.body).toMatchObject({ ...minimal, ...cleared });
     });
 
     it.each([

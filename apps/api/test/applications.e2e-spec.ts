@@ -1,0 +1,207 @@
+import { Test } from '@nestjs/testing';
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { App } from 'supertest/types.js';
+import { AppModule } from './../src/app.module.js';
+import { PrismaService } from './../src/prisma/prisma.service.js';
+
+const MISSING_ID = '00000000-0000-4000-8000-000000000000';
+
+const minimal = {
+  company: 'Acme',
+  position: 'Junior Backend Developer',
+  status: 'APPLIED',
+  appliedAt: '2026-12-01',
+};
+
+const complete = {
+  ...minimal,
+  jobUrl: 'https://jobs.acme.com/123',
+  location: 'Bogotá',
+  workMode: 'HYBRID',
+  salaryRange: 'USD 1500-2000',
+  notes: 'Referred by a friend',
+  contactName: 'Ana Pérez',
+  contactEmail: 'ana@acme.com',
+  source: 'REFERRAL',
+};
+
+describe('Applications (e2e)', () => {
+  let app: INestApplication<App>;
+  let prisma: PrismaService;
+
+  const http = () => request(app.getHttpServer());
+  const count = () => prisma.application.count();
+
+  beforeAll(async () => {
+    const moduleFixture = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleFixture.createNestApplication();
+    await app.init();
+    prisma = app.get(PrismaService);
+  });
+
+  beforeEach(async () => {
+    await prisma.application.deleteMany();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  describe('POST /applications', () => {
+    it('creates an application with every field and returns 201', async () => {
+      const response = await http().post('/applications').send(complete).expect(201);
+
+      expect(response.body).toMatchObject(complete);
+      expect(response.body.id).toMatch(/^[0-9a-f-]{36}$/);
+      expect(typeof response.body.createdAt).toBe('string');
+      expect(typeof response.body.updatedAt).toBe('string');
+      expect(await count()).toBe(1);
+    });
+
+    it('creates an application with only the required fields; the rest are null', async () => {
+      const response = await http().post('/applications').send(minimal).expect(201);
+
+      expect(response.body).toMatchObject({
+        ...minimal,
+        jobUrl: null,
+        location: null,
+        workMode: null,
+        salaryRange: null,
+        notes: null,
+        contactName: null,
+        contactEmail: null,
+        source: null,
+      });
+    });
+
+    it.each([
+      ['company is missing', { ...minimal, company: undefined }, 'company'],
+      ['company is empty', { ...minimal, company: '' }, 'company'],
+      ['position is missing', { ...minimal, position: undefined }, 'position'],
+      ['status is missing', { ...minimal, status: undefined }, 'status'],
+      ['status is unknown', { ...minimal, status: 'HIRED' }, 'status'],
+      ['appliedAt is missing', { ...minimal, appliedAt: undefined }, 'appliedAt'],
+      ['appliedAt is not a real date', { ...minimal, appliedAt: '2026-02-30' }, 'appliedAt'],
+      ['appliedAt has a time', { ...minimal, appliedAt: '2026-12-01T10:00:00Z' }, 'appliedAt'],
+      ['jobUrl is not a URL', { ...minimal, jobUrl: 'not a url' }, 'jobUrl'],
+      ['workMode is unknown', { ...minimal, workMode: 'MARS' }, 'workMode'],
+      ['contactEmail is not an email', { ...minimal, contactEmail: 'ana@' }, 'contactEmail'],
+      ['source is unknown', { ...minimal, source: 'NEWSPAPER' }, 'source'],
+      ['an unknown property is sent', { ...minimal, salary: 2000 }, 'salary'],
+    ])('returns 400 and stores nothing when %s', async (_case, body, field) => {
+      const response = await http().post('/applications').send(body).expect(400);
+
+      expect(response.body.error).toBe('Bad Request');
+      expect(response.body.message.join(' ')).toContain(field);
+      expect(await count()).toBe(0);
+    });
+  });
+
+  describe('GET /applications', () => {
+    it('returns an empty list when there are no applications', async () => {
+      await http().get('/applications').expect(200).expect([]);
+    });
+
+    it('lists applications, most recently applied first', async () => {
+      for (const [company, appliedAt] of [
+        ['Old', '2026-11-01'],
+        ['New', '2026-12-05'],
+        ['Middle', '2026-11-20'],
+      ]) {
+        await http()
+          .post('/applications')
+          .send({ ...minimal, company, appliedAt })
+          .expect(201);
+      }
+
+      const response = await http().get('/applications').expect(200);
+
+      expect(response.body.map((a: { company: string }) => a.company)).toEqual([
+        'New',
+        'Middle',
+        'Old',
+      ]);
+    });
+  });
+
+  describe('GET /applications/:id', () => {
+    it('returns the application', async () => {
+      const created = await http().post('/applications').send(complete).expect(201);
+
+      const response = await http().get(`/applications/${created.body.id}`).expect(200);
+
+      expect(response.body).toEqual(created.body);
+    });
+
+    it('returns 404 for an unknown id', async () => {
+      const response = await http().get(`/applications/${MISSING_ID}`).expect(404);
+
+      expect(response.body.message).toBe(`Application ${MISSING_ID} not found`);
+    });
+
+    it('returns 400 when the id is not a UUID', async () => {
+      await http().get('/applications/abc').expect(400);
+    });
+  });
+
+  describe('PATCH /applications/:id', () => {
+    it('updates only the given fields', async () => {
+      const created = await http().post('/applications').send(complete).expect(201);
+
+      const response = await http()
+        .patch(`/applications/${created.body.id}`)
+        .send({ status: 'SCREENING', notes: null })
+        .expect(200);
+
+      expect(response.body).toEqual({
+        ...created.body,
+        status: 'SCREENING',
+        notes: null,
+        updatedAt: response.body.updatedAt,
+      });
+      expect(new Date(response.body.updatedAt).getTime()).toBeGreaterThanOrEqual(
+        new Date(created.body.updatedAt).getTime(),
+      );
+    });
+
+    it.each([
+      ['company is null', { company: null }],
+      ['status is unknown', { status: 'HIRED' }],
+      ['contactEmail is not an email', { contactEmail: 'ana@' }],
+      ['an unknown property is sent', { salary: 2000 }],
+    ])('returns 400 and leaves the application unchanged when %s', async (_case, body) => {
+      const created = await http().post('/applications').send(complete).expect(201);
+
+      await http().patch(`/applications/${created.body.id}`).send(body).expect(400);
+
+      const stored = await http().get(`/applications/${created.body.id}`).expect(200);
+      expect(stored.body).toEqual(created.body);
+    });
+
+    it('returns 404 for an unknown id and stores nothing', async () => {
+      await http().patch(`/applications/${MISSING_ID}`).send({ status: 'OFFER' }).expect(404);
+
+      expect(await count()).toBe(0);
+    });
+  });
+
+  describe('DELETE /applications/:id', () => {
+    it('deletes the application and returns 204', async () => {
+      const created = await http().post('/applications').send(minimal).expect(201);
+
+      await http().delete(`/applications/${created.body.id}`).expect(204);
+
+      await http().get(`/applications/${created.body.id}`).expect(404);
+      expect(await count()).toBe(0);
+    });
+
+    it('returns 404 for an unknown id and keeps the other applications', async () => {
+      await http().post('/applications').send(minimal).expect(201);
+
+      await http().delete(`/applications/${MISSING_ID}`).expect(404);
+
+      expect(await count()).toBe(1);
+    });
+  });
+});

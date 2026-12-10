@@ -1,0 +1,60 @@
+/**
+ * Domain model of a job application. It does not depend on Prisma, so the
+ * business logic and its tests stay independent from the database.
+ */
+
+export const APPLICATION_STATUSES = [
+  'WISHLIST',
+  'APPLIED',
+  'SCREENING',
+  'TECHNICAL_INTERVIEW',
+  'FINAL_INTERVIEW',
+  'OFFER',
+  'ACCEPTED',
+  'REJECTED',
+  'WITHDRAWN',
+] as const;
+export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
+
+export const WORK_MODES = ['REMOTE', 'HYBRID', 'ONSITE'] as const;
+export type WorkMode = (typeof WORK_MODES)[number];
+
+export const APPLICATION_SOURCES = ['LINKEDIN', 'REFERRAL', 'COMPANY_SITE', 'OTHER'] as const;
+export type ApplicationSource = (typeof APPLICATION_SOURCES)[number];
+
+export interface Application {
+  id: string;
+  company: string;
+  position: string;
+  status: ApplicationStatus;
+  /** Calendar date in `YYYY-MM-DD` format. */
+  appliedAt: string;
+  jobUrl: string | null;
+  location: string | null;
+  workMode: WorkMode | null;
+  salaryRange: string | null;
+  notes: string | null;
+  contactName: string | null;
+  contactEmail: string | null;
+  source: ApplicationSource | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+type OptionalFields =
+  | 'jobUrl'
+  | 'location'
+  | 'workMode'
+  | 'salaryRange'
+  | 'notes'
+  | 'contactName'
+  | 'contactEmail'
+  | 'source';
+
+/** Data needed to create an application; optional fields may be omitted. */
+export type NewApplication = Pick<Application, 'company' | 'position' | 'status' | 'appliedAt'> &
+  Partial<Pick<Application, OptionalFields>>;
+
+/** Fields to change; `null` clears an optional field, omitted fields stay as they are. */
+export type ApplicationChanges = Partial<Omit<NewApplication, OptionalFields>> &
+  Partial<Pick<Application, OptionalFields>>;

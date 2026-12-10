@@ -4,3 +4,4 @@ build
 coverage
 package-lock.json
 odd
+apps/api/src/generated

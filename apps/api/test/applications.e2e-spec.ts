@@ -86,6 +86,7 @@ describe('Applications (e2e)', () => {
       ['appliedAt has a time', { ...minimal, appliedAt: '2026-12-01T10:00:00Z' }, 'appliedAt'],
       ['appliedAt is in year 0000', { ...minimal, appliedAt: '0000-01-01' }, 'appliedAt'],
       ['jobUrl is not a URL', { ...minimal, jobUrl: 'not a url' }, 'jobUrl'],
+      ['jobUrl is not http(s)', { ...minimal, jobUrl: 'ftp://jobs.acme.com/1' }, 'jobUrl'],
       ['workMode is unknown', { ...minimal, workMode: 'MARS' }, 'workMode'],
       ['contactEmail is not an email', { ...minimal, contactEmail: 'ana@' }, 'contactEmail'],
       ['source is unknown', { ...minimal, source: 'NEWSPAPER' }, 'source'],

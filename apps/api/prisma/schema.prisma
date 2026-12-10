@@ -1,0 +1,61 @@
+// Database schema for the JobTrack API.
+// After changing it, create a migration with `npm run db:migrate -w apps/api -- --name <change>`.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Where an application is in the hiring pipeline.
+/// Allowed transitions between statuses arrive in Phase 2 (State pattern).
+enum ApplicationStatus {
+  WISHLIST
+  APPLIED
+  SCREENING
+  TECHNICAL_INTERVIEW
+  FINAL_INTERVIEW
+  OFFER
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum WorkMode {
+  REMOTE
+  HYBRID
+  ONSITE
+}
+
+/// How the candidate found the job offer.
+enum ApplicationSource {
+  LINKEDIN
+  REFERRAL
+  COMPANY_SITE
+  OTHER
+}
+
+model Application {
+  id           String             @id @default(uuid()) @db.Uuid
+  company      String
+  position     String
+  status       ApplicationStatus
+  appliedAt    DateTime           @map("applied_at") @db.Date
+  jobUrl       String?            @map("job_url")
+  location     String?
+  workMode     WorkMode?          @map("work_mode")
+  salaryRange  String?            @map("salary_range")
+  notes        String?
+  contactName  String?            @map("contact_name")
+  contactEmail String?            @map("contact_email")
+  source       ApplicationSource?
+  createdAt    DateTime           @default(now()) @map("created_at")
+  updatedAt    DateTime           @updatedAt @map("updated_at")
+
+  @@map("applications")
+}

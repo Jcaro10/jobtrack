@@ -15,8 +15,8 @@ decisions.
 
 ## Status
 
-🚧 **Phase 0 — Foundations.** Repository, tooling and CI are in place. Business
-features start in Phase 1. See the [roadmap](#roadmap).
+🚧 **Phase 1 — Applications CRUD.** The API can create, list, read, update and
+delete job applications stored in PostgreSQL. See the [roadmap](#roadmap).
 
 ## Tech stack
 
@@ -24,7 +24,7 @@ features start in Phase 1. See the [roadmap](#roadmap).
 | -------- | ---------------------------------------------- |
 | Frontend | React, TypeScript, Vite, Vitest                |
 | Backend  | NestJS, TypeScript, Vitest, Supertest          |
-| Database | PostgreSQL + Prisma _(Phase 1)_                |
+| Database | PostgreSQL 18, Prisma 7, Docker Compose        |
 | Quality  | Oxlint, Prettier, Commitlint, Husky            |
 | CI/CD    | GitHub Actions, Dependabot, Docker _(Phase 6)_ |
 
@@ -35,24 +35,112 @@ The reasons behind these choices live in [docs/adr](docs/adr).
 ```
 jobtrack/
 ├── apps/
-│   ├── api/          # NestJS REST API
+│   ├── api/          # NestJS REST API (Prisma schema in api/prisma)
 │   └── web/          # React single-page app
+├── docker/           # Init scripts for the local PostgreSQL container
 ├── docs/
 │   └── adr/          # Architecture Decision Records
+├── compose.yaml      # Local PostgreSQL for development and e2e tests
 └── .github/          # CI workflow, templates, Dependabot
 ```
 
 ## Getting started
 
-**Requirements:** Node.js 22.22.2 or newer (see `.nvmrc`), npm 10+.
+**Requirements:** Node.js 22.22.2 or newer (see `.nvmrc`), npm 10+, Docker
+with Compose (for the database).
 
 ```bash
 git clone https://github.com/Jcaro10/jobtrack.git
 cd jobtrack
 npm install
 
+# Database: start PostgreSQL and configure the API
+docker compose up -d
+cp apps/api/.env.example apps/api/.env
+npm run db:deploy -w apps/api   # apply the migrations
+
 npm run dev:api   # API on http://localhost:3000
 npm run dev:web   # Web on http://localhost:5173
+```
+
+### Database
+
+`compose.yaml` runs **PostgreSQL 18** (`postgres:18-alpine`) with user,
+password and database `jobtrack` (local development only). It listens on port
+`5432`; set `POSTGRES_PORT` to use another one. On the first start of an empty
+volume, `docker/postgres/init/01-create-test-database.sql` also creates
+`jobtrack_test`, the database used by the end-to-end tests.
+
+| Command                  | What it does                                        |
+| ------------------------ | --------------------------------------------------- |
+| `docker compose up -d`   | Start PostgreSQL in the background                  |
+| `docker compose ps`      | Show the container and its health status            |
+| `docker compose down`    | Stop it; data is kept in the `postgres-data` volume |
+| `docker compose down -v` | Stop it and **delete** all data                     |
+
+The API reads its configuration from `apps/api/.env` (copied from
+`apps/api/.env.example`; real environment variables always win):
+
+| Variable            | Used for                                   |
+| ------------------- | ------------------------------------------ |
+| `PORT`              | Port the API listens on (default `3000`)   |
+| `DATABASE_URL`      | Development database (`jobtrack`)          |
+| `TEST_DATABASE_URL` | End-to-end test database (`jobtrack_test`) |
+
+### Migrations
+
+The schema lives in `apps/api/prisma/schema.prisma` and the versioned migrations
+in `apps/api/prisma/migrations`. Prisma generates a typed client into
+`apps/api/src/generated/prisma` (not committed). Run these from the repository
+root:
+
+| Command                                             | What it does                                           |
+| --------------------------------------------------- | ------------------------------------------------------ |
+| `npm run db:generate -w apps/api`                   | Generate the Prisma client                             |
+| `npm run db:migrate -w apps/api -- --name <change>` | Create and apply a new migration after a schema change |
+| `npm run db:deploy -w apps/api`                     | Apply pending migrations without creating new ones     |
+| `npm run db:studio -w apps/api`                     | Browse the data in Prisma Studio                       |
+
+`npm install` generates the client through a `postinstall` script. Recent npm
+versions may block install scripts; if the build or tests cannot find
+`src/generated/prisma`, run `npm run db:generate -w apps/api`.
+
+The end-to-end tests (`npm run test:e2e`) use `TEST_DATABASE_URL`, apply the
+migrations before running (`apps/api/test/global-setup.ts`) and wipe the
+`applications` table between tests, so your development data is never touched.
+CI starts its own PostgreSQL service for them.
+
+## API
+
+| Method   | Path                | Success                              |
+| -------- | ------------------- | ------------------------------------ |
+| `POST`   | `/applications`     | `201` with the new application       |
+| `GET`    | `/applications`     | `200` with all, latest applied first |
+| `GET`    | `/applications/:id` | `200` with one application           |
+| `PATCH`  | `/applications/:id` | `200` with the updated application   |
+| `DELETE` | `/applications/:id` | `204` with no body                   |
+
+An application has:
+
+- **Required:** `company`, `position`, `status`, `appliedAt` (`YYYY-MM-DD`).
+- **Optional:** `jobUrl` (URL), `location`, `workMode` (`REMOTE`, `HYBRID`,
+  `ONSITE`), `salaryRange`, `notes`, `contactName`, `contactEmail` (email),
+  `source` (`LINKEDIN`, `REFERRAL`, `COMPANY_SITE`, `OTHER`).
+- **Set by the API:** `id` (UUID), `createdAt`, `updatedAt`.
+
+`status` is one of `WISHLIST`, `APPLIED`, `SCREENING`, `TECHNICAL_INTERVIEW`,
+`FINAL_INTERVIEW`, `OFFER`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`. Any status can
+be set for now; allowed transitions arrive in Phase 2.
+
+Errors: invalid input or unknown properties return `400` and store nothing; an
+`:id` that is not a UUID returns `400`; an unknown id returns `404`. In `PATCH`,
+omitted fields stay as they are and `null` clears an optional field; the
+required fields can be changed but not set to `null`.
+
+```bash
+curl -X POST http://localhost:3000/applications \
+  -H 'Content-Type: application/json' \
+  -d '{"company":"Acme","position":"Backend Developer","status":"APPLIED","appliedAt":"2026-12-01","workMode":"REMOTE"}'
 ```
 
 ## Scripts
@@ -73,7 +161,7 @@ Run from the repository root:
 ## Roadmap
 
 - [x] **Phase 0 — Foundations:** monorepo, linting, formatting, Conventional Commits, CI
-- [ ] **Phase 1 — Applications CRUD:** company, role, link, date, notes (REST API, validation, Repository pattern)
+- [ ] **Phase 1 — Applications CRUD:** _(in progress)_ company, role, link, date, notes (PostgreSQL + Prisma, REST API, validation, Repository pattern)
 - [ ] **Phase 2 — Pipeline:** Applied → Interview → Offer / Rejected (State pattern, Kanban board)
 - [ ] **Phase 3 — Users:** sign up, log in, private data (JWT, guards, password hashing)
 - [ ] **Phase 4 — Reminders:** follow-up notifications (scheduled jobs, domain events)

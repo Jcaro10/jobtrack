@@ -129,7 +129,10 @@ An application has:
 - **Optional:** `jobUrl` (URL), `location`, `workMode` (`REMOTE`, `HYBRID`,
   `ONSITE`), `salaryRange`, `notes`, `contactName`, `contactEmail` (email),
   `source` (`LINKEDIN`, `REFERRAL`, `COMPANY_SITE`, `OTHER`).
-- **Set by the API:** `id` (UUID), `createdAt`, `updatedAt`.
+- **Set by the API:** `id` (UUID), `createdAt`, `updatedAt`, and `allowedNext`:
+  the statuses it can move to next, in pipeline order (`[]` for a final
+  status). It is computed from the pipeline below, not stored. Clients can use
+  it to offer only valid moves; the API still answers `409` to any other move.
 
 `status` is one of `WISHLIST`, `APPLIED`, `SCREENING`, `TECHNICAL_INTERVIEW`,
 `FINAL_INTERVIEW`, `OFFER`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`. It is set on

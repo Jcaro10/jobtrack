@@ -20,13 +20,13 @@ delete job applications stored in PostgreSQL. See the [roadmap](#roadmap).
 
 ## Tech stack
 
-| Layer    | Technology                                     |
-| -------- | ---------------------------------------------- |
-| Frontend | React, TypeScript, Vite, Vitest                |
-| Backend  | NestJS, TypeScript, Vitest, Supertest          |
-| Database | PostgreSQL 18, Prisma 7, Docker Compose        |
-| Quality  | Oxlint, Prettier, Commitlint, Husky            |
-| CI/CD    | GitHub Actions, Dependabot, Docker _(Phase 6)_ |
+| Layer    | Technology                                               |
+| -------- | -------------------------------------------------------- |
+| Frontend | React, TypeScript, Vite, TanStack Query, dnd-kit, Vitest |
+| Backend  | NestJS, TypeScript, Vitest, Supertest                    |
+| Database | PostgreSQL 18, Prisma 7, Docker Compose                  |
+| Quality  | Oxlint, Prettier, Commitlint, Husky                      |
+| CI/CD    | GitHub Actions, Dependabot, Docker _(Phase 6)_           |
 
 The reasons behind these choices live in [docs/adr](docs/adr).
 
@@ -62,6 +62,29 @@ npm run db:deploy -w apps/api   # apply the migrations
 npm run dev:api   # API on http://localhost:3000
 npm run dev:web   # Web on http://localhost:5173
 ```
+
+Open http://localhost:5173 to see the Kanban board. In development the web app
+calls relative `/api/...` URLs and Vite's proxy forwards them to the API (without
+the `/api` prefix), so the browser sees a single origin and the API needs no CORS
+setup. If port 3000 is taken, run the API elsewhere and point the proxy at it:
+
+```bash
+# bash / zsh
+PORT=3001 npm run dev:api
+API_PROXY_TARGET=http://localhost:3001 npm run dev:web
+```
+
+```powershell
+# PowerShell (one terminal each)
+$env:PORT = '3001'; npm run dev:api
+$env:API_PROXY_TARGET = 'http://localhost:3001'; npm run dev:web
+```
+
+On the board you can drag a card (press and hold on touch screens, or pick it up
+with Space and move it with the arrow keys) to another column; only the statuses in its `allowedNext` accept the
+drop. Click a card, or press Enter, for its details, status history and "Move to"
+buttons. If the API rejects a move, the card goes back and the API's message is
+shown above the board.
 
 ### Database
 
@@ -129,7 +152,10 @@ An application has:
 - **Optional:** `jobUrl` (URL), `location`, `workMode` (`REMOTE`, `HYBRID`,
   `ONSITE`), `salaryRange`, `notes`, `contactName`, `contactEmail` (email),
   `source` (`LINKEDIN`, `REFERRAL`, `COMPANY_SITE`, `OTHER`).
-- **Set by the API:** `id` (UUID), `createdAt`, `updatedAt`.
+- **Set by the API:** `id` (UUID), `createdAt`, `updatedAt`, and `allowedNext`:
+  the statuses it can move to next, in pipeline order (`[]` for a final
+  status). It is computed from the pipeline below, not stored. Clients can use
+  it to offer only valid moves; the API still answers `409` to any other move.
 
 `status` is one of `WISHLIST`, `APPLIED`, `SCREENING`, `TECHNICAL_INTERVIEW`,
 `FINAL_INTERVIEW`, `OFFER`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`. It is set on
@@ -185,7 +211,7 @@ Run from the repository root:
 
 - [x] **Phase 0 — Foundations:** monorepo, linting, formatting, Conventional Commits, CI
 - [x] **Phase 1 — Applications CRUD:** company, role, link, date, notes (PostgreSQL + Prisma, REST API, validation, Repository pattern)
-- [ ] **Phase 2 — Pipeline:** _(in progress)_ Applied → Interview → Offer / Rejected (State pattern and status history in the API done; Kanban board pending)
+- [x] **Phase 2 — Pipeline:** Applied → Interview → Offer / Rejected (State pattern, status history, Kanban board)
 - [ ] **Phase 3 — Users:** sign up, log in, private data (JWT, guards, password hashing)
 - [ ] **Phase 4 — Reminders:** follow-up notifications (scheduled jobs, domain events)
 - [ ] **Phase 5 — Insights:** response rate, time per stage (aggregations, charts, caching)

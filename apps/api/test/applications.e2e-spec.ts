@@ -14,6 +14,18 @@ const minimal = {
   appliedAt: '2026-12-01',
 };
 
+/** `allowedNext` the API returns for each status used below. */
+const FROM_APPLIED = [
+  'SCREENING',
+  'TECHNICAL_INTERVIEW',
+  'FINAL_INTERVIEW',
+  'OFFER',
+  'REJECTED',
+  'WITHDRAWN',
+];
+const FROM_TECHNICAL_INTERVIEW = ['FINAL_INTERVIEW', 'OFFER', 'REJECTED', 'WITHDRAWN'];
+const FROM_OFFER = ['ACCEPTED', 'REJECTED', 'WITHDRAWN'];
+
 const complete = {
   ...minimal,
   jobUrl: 'https://jobs.acme.com/123',
@@ -52,7 +64,7 @@ describe('Applications (e2e)', () => {
     it('creates an application with every field and returns 201', async () => {
       const response = await http().post('/applications').send(complete).expect(201);
 
-      expect(response.body).toMatchObject(complete);
+      expect(response.body).toMatchObject({ ...complete, allowedNext: FROM_APPLIED });
       expect(response.body.id).toMatch(/^[0-9a-f-]{36}$/);
       expect(typeof response.body.createdAt).toBe('string');
       expect(typeof response.body.updatedAt).toBe('string');
@@ -72,7 +84,20 @@ describe('Applications (e2e)', () => {
         contactName: null,
         contactEmail: null,
         source: null,
+        allowedNext: FROM_APPLIED,
       });
+    });
+
+    it.each([
+      ['OFFER', FROM_OFFER],
+      ['REJECTED', []],
+    ])('returns allowedNext for a new %s application', async (status, allowedNext) => {
+      const response = await http()
+        .post('/applications')
+        .send({ ...minimal, status })
+        .expect(201);
+
+      expect(response.body.allowedNext).toEqual(allowedNext);
     });
 
     it.each([
@@ -125,6 +150,32 @@ describe('Applications (e2e)', () => {
         'Old',
       ]);
     });
+
+    it('returns allowedNext for every application', async () => {
+      for (const [company, status, appliedAt] of [
+        ['Applied', 'APPLIED', '2026-12-03'],
+        ['Offer', 'OFFER', '2026-12-02'],
+        ['Rejected', 'REJECTED', '2026-12-01'],
+      ]) {
+        await http()
+          .post('/applications')
+          .send({ ...minimal, company, status, appliedAt })
+          .expect(201);
+      }
+
+      const response = await http().get('/applications').expect(200);
+
+      expect(
+        response.body.map((a: { company: string; allowedNext: string[] }) => [
+          a.company,
+          a.allowedNext,
+        ]),
+      ).toEqual([
+        ['Applied', FROM_APPLIED],
+        ['Offer', FROM_OFFER],
+        ['Rejected', []],
+      ]);
+    });
   });
 
   describe('GET /applications/:id', () => {
@@ -134,6 +185,18 @@ describe('Applications (e2e)', () => {
       const response = await http().get(`/applications/${created.body.id}`).expect(200);
 
       expect(response.body).toEqual(created.body);
+      expect(response.body.allowedNext).toEqual(FROM_APPLIED);
+    });
+
+    it('returns an empty allowedNext for a final status', async () => {
+      const created = await http()
+        .post('/applications')
+        .send({ ...minimal, status: 'REJECTED' })
+        .expect(201);
+
+      const response = await http().get(`/applications/${created.body.id}`).expect(200);
+
+      expect(response.body.allowedNext).toEqual([]);
     });
 
     it('returns 404 for an unknown id', async () => {
@@ -162,6 +225,7 @@ describe('Applications (e2e)', () => {
         notes: null,
         updatedAt: response.body.updatedAt,
       });
+      expect(response.body.allowedNext).toEqual(FROM_APPLIED);
       expect(new Date(response.body.updatedAt).getTime()).toBeGreaterThanOrEqual(
         new Date(created.body.updatedAt).getTime(),
       );
@@ -232,6 +296,7 @@ describe('Applications (e2e)', () => {
       expect(response.body).toEqual({
         ...created.body,
         status: 'TECHNICAL_INTERVIEW',
+        allowedNext: FROM_TECHNICAL_INTERVIEW,
         updatedAt: response.body.updatedAt,
       });
       const stored = await http().get(`/applications/${created.body.id}`).expect(200);
@@ -253,8 +318,16 @@ describe('Applications (e2e)', () => {
         .send({ ...minimal, status: 'WISHLIST' })
         .expect(201);
 
-      for (const status of ['APPLIED', 'SCREENING', 'FINAL_INTERVIEW', 'OFFER', 'ACCEPTED']) {
-        await changeStatus(created.body.id, status).expect(200);
+      expect(created.body.allowedNext).toEqual(['APPLIED', 'WITHDRAWN']);
+      for (const [status, allowedNext] of [
+        ['APPLIED', FROM_APPLIED],
+        ['SCREENING', ['TECHNICAL_INTERVIEW', 'FINAL_INTERVIEW', 'OFFER', 'REJECTED', 'WITHDRAWN']],
+        ['FINAL_INTERVIEW', ['OFFER', 'REJECTED', 'WITHDRAWN']],
+        ['OFFER', FROM_OFFER],
+        ['ACCEPTED', []],
+      ] as const) {
+        const response = await changeStatus(created.body.id, status).expect(200);
+        expect(response.body.allowedNext).toEqual(allowedNext);
       }
 
       await changeStatus(created.body.id, 'WITHDRAWN').expect(409);

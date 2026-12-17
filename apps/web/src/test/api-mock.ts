@@ -1,0 +1,138 @@
+import { vi } from 'vitest';
+import type { Application, ApplicationStatus, StatusChange } from '../api/applications';
+
+const ALLOWED_NEXT: Record<ApplicationStatus, ApplicationStatus[]> = {
+  WISHLIST: ['APPLIED', 'WITHDRAWN'],
+  APPLIED: [
+    'SCREENING',
+    'TECHNICAL_INTERVIEW',
+    'FINAL_INTERVIEW',
+    'OFFER',
+    'REJECTED',
+    'WITHDRAWN',
+  ],
+  SCREENING: ['TECHNICAL_INTERVIEW', 'FINAL_INTERVIEW', 'OFFER', 'REJECTED', 'WITHDRAWN'],
+  TECHNICAL_INTERVIEW: ['FINAL_INTERVIEW', 'OFFER', 'REJECTED', 'WITHDRAWN'],
+  FINAL_INTERVIEW: ['OFFER', 'REJECTED', 'WITHDRAWN'],
+  OFFER: ['ACCEPTED', 'REJECTED', 'WITHDRAWN'],
+  ACCEPTED: [],
+  REJECTED: [],
+  WITHDRAWN: [],
+};
+
+let nextId = 1;
+
+/** Builds an application as the API returns it (with `allowedNext`). */
+export function anApplication(overrides: Partial<Application> = {}): Application {
+  const status = overrides.status ?? 'APPLIED';
+  const id = `00000000-0000-4000-8000-${String(nextId++).padStart(12, '0')}`;
+  return {
+    id,
+    company: 'Acme',
+    position: 'Junior Backend Developer',
+    status,
+    appliedAt: '2026-12-01',
+    jobUrl: null,
+    location: null,
+    workMode: null,
+    salaryRange: null,
+    notes: null,
+    contactName: null,
+    contactEmail: null,
+    source: null,
+    createdAt: '2026-12-01T10:00:00.000Z',
+    updatedAt: '2026-12-01T10:00:00.000Z',
+    allowedNext: ALLOWED_NEXT[status],
+    ...overrides,
+  };
+}
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+export interface FakeApi {
+  fetch: ReturnType<typeof vi.fn>;
+  /** Makes the next status change answer with this status code and body. */
+  failNextStatusChange(status: number, body: unknown): void;
+  /** Holds the next status change until the returned function is called. */
+  holdNextStatusChange(): () => void;
+  /** Makes the next GET /applications answer with this status code. */
+  failNextList(status: number): void;
+  setHistory(id: string, history: StatusChange[]): void;
+}
+
+/**
+ * Stubs `fetch` with an in-memory version of the JobTrack API, so the UI is
+ * tested through real HTTP-shaped requests without a server.
+ */
+export function fakeApi(initial: Application[]): FakeApi {
+  let applications = initial.map((application) => ({ ...application }));
+  const histories = new Map<string, StatusChange[]>();
+  let nextFailure: { status: number; body: unknown } | null = null;
+  let hold: Promise<void> | null = null;
+  let listFailure: number | null = null;
+
+  const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const method = init?.method ?? 'GET';
+
+    if (method === 'GET' && url === '/api/applications') {
+      if (listFailure !== null) {
+        const status = listFailure;
+        listFailure = null;
+        return json(status, { statusCode: status, message: 'Server error' });
+      }
+      return json(200, applications);
+    }
+
+    const history = url.match(/^\/api\/applications\/([^/]+)\/status-history$/);
+    if (method === 'GET' && history) return json(200, histories.get(history[1]) ?? []);
+
+    const change = url.match(/^\/api\/applications\/([^/]+)\/status$/);
+    if (method === 'PATCH' && change) {
+      const failure = nextFailure;
+      nextFailure = null;
+      if (hold) {
+        const waiting = hold;
+        hold = null;
+        await waiting;
+      }
+      if (failure) return json(failure.status, failure.body);
+      const { status } = JSON.parse(String(init?.body)) as { status: ApplicationStatus };
+      const updated = applications.find((application) => application.id === change[1]);
+      if (!updated) return json(404, { statusCode: 404, message: 'Not found' });
+      const moved = { ...updated, status, allowedNext: ALLOWED_NEXT[status] };
+      applications = applications.map((application) =>
+        application.id === moved.id ? moved : application,
+      );
+      return json(200, moved);
+    }
+
+    return json(500, { statusCode: 500, message: `Unexpected ${method} ${url}` });
+  });
+
+  vi.stubGlobal('fetch', fetch);
+  return {
+    fetch,
+    failNextStatusChange(status, body) {
+      nextFailure = { status, body };
+    },
+    setHistory(id, history) {
+      histories.set(id, history);
+    },
+    holdNextStatusChange() {
+      let release = () => {};
+      hold = new Promise((resolve) => {
+        release = resolve;
+      });
+      return () => release();
+    },
+    failNextList(status) {
+      listFailure = status;
+    },
+  };
+}

@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JobTrack — design system</title>
+    <style>
+      :root {
+        /* Project tokens — apps/web/src/index.css */
+        font-family: system-ui, sans-serif;
+        color: #1f2937;
+        background: #f9fafb;
+        /* Board system — accepted in Phase 2 */
+        --surface: #ffffff;
+        --surface-sunken: #f3f4f6;
+        --border: #e5e7eb;
+        --border-strong: #d1d5db;
+        --text-muted: #4b5563;
+        --text-subtle: #6b7280;
+        --accent: #2563eb;
+        --focus: #2563eb;
+        --valid: #15803d;
+        --valid-bg: #f0fdf4;
+        --danger: #b91c1c;
+        --danger-bg: #fef2f2;
+        --danger-border: #fca5a5;
+        --sp-1: 4px;
+        --sp-2: 8px;
+        --sp-3: 12px;
+        --sp-4: 16px;
+        --sp-5: 24px;
+        --sp-6: 32px;
+        --r-sm: 4px;
+        --r-md: 8px;
+        --r-lg: 12px;
+        --r-pill: 999px;
+        --sh-card: 0 1px 2px rgba(17, 24, 39, 0.06), 0 1px 3px rgba(17, 24, 39, 0.1);
+        --sh-lift: 0 12px 24px -4px rgba(17, 24, 39, 0.22), 0 4px 8px rgba(17, 24, 39, 0.08);
+        --sh-overlay: 0 20px 40px -8px rgba(17, 24, 39, 0.25);
+        --dur-fast: 120ms;
+        --dur-base: 200ms;
+        --ease-out: cubic-bezier(0.2, 0, 0, 1);
+      }
+      body {
+        margin: 0;
+      }
+      main {
+        width: 1440px;
+        box-sizing: border-box;
+        padding: 40px 48px 64px;
+      }
+      h1 {
+        font-size: 20px;
+        line-height: 28px;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 16px;
+        line-height: 24px;
+        margin: 40px 0 12px;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      p {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 14px;
+        line-height: 20px;
+      }
+      .tag {
+        font-size: 12px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: var(--r-sm);
+      }
+      .tag.real {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .tag.prop {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .part {
+        border-top: 1px solid var(--border);
+        margin-top: 40px;
+        padding-top: 8px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 16px;
+      }
+      .sw {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--r-md);
+        overflow: hidden;
+        font-size: 12px;
+        line-height: 16px;
+      }
+      .sw .chip {
+        height: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .sw div.lbl {
+        padding: 8px;
+      }
+      .sw code {
+        display: block;
+        color: var(--text-muted);
+      }
+      .row {
+        display: flex;
+        gap: 24px;
+        align-items: flex-end;
+        flex-wrap: wrap;
+      }
+      .box {
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        padding: 16px;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+      .card {
+        background: var(--surface);
+        border-radius: var(--r-md);
+        box-shadow: var(--sh-card);
+        padding: 12px;
+        width: 220px;
+        font-size: 13px;
+        line-height: 18px;
+      }
+      .card b {
+        display: block;
+        font-size: 14px;
+        line-height: 20px;
+      }
+      .card .m {
+        color: var(--text-muted);
+        font-size: 12px;
+        line-height: 16px;
+        margin-top: 6px;
+      }
+      .card .d {
+        color: var(--text-subtle);
+        font-size: 12px;
+        line-height: 16px;
+        font-variant-numeric: tabular-nums;
+      }
+      .card.focus {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+      .card.lift {
+        box-shadow: var(--sh-lift);
+        transform: rotate(-2deg);
+      }
+      .hint {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--text-muted);
+      }
+      kbd {
+        font:
+          600 11px/14px system-ui,
+          sans-serif;
+        border: 1px solid var(--border-strong);
+        border-bottom-width: 2px;
+        border-radius: var(--r-sm);
+        padding: 0 4px;
+        background: var(--surface);
+      }
+      .zone {
+        width: 220px;
+        height: 96px;
+        border-radius: var(--r-lg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .zone.valid {
+        border: 2px dashed var(--valid);
+        background: var(--valid-bg);
+        color: var(--valid);
+      }
+      .zone.over {
+        border: 2px solid var(--valid);
+        background: var(--valid-bg);
+        color: var(--valid);
+      }
+      .zone.invalid {
+        background: repeating-linear-gradient(135deg, var(--surface-sunken) 0 8px, #fff 8px 16px);
+        color: var(--text-muted);
+        border: 1px solid var(--border);
+      }
+      .toast {
+        width: 420px;
+        background: var(--danger-bg);
+        border: 1px solid var(--danger-border);
+        border-radius: var(--r-md);
+        box-shadow: var(--sh-overlay);
+        padding: 12px 16px;
+        font-size: 13px;
+        line-height: 18px;
+      }
+      .toast b {
+        color: var(--danger);
+      }
+      .badge {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 16px;
+        padding: 2px 6px;
+        border-radius: var(--r-sm);
+      }
+      .btn {
+        font:
+          600 14px/20px system-ui,
+          sans-serif;
+        border-radius: var(--r-md);
+        padding: 8px 14px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: #1f2937;
+      }
+      .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .motion {
+        display: flex;
+        gap: 16px;
+      }
+      .mv {
+        width: 200px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--r-md);
+        padding: 12px;
+        font-size: 12px;
+      }
+      .mv .bar {
+        height: 8px;
+        border-radius: 4px;
+        background: var(--accent);
+        margin-top: 8px;
+        animation: slide 1.6s var(--ease-out) infinite alternate;
+        transform-origin: left;
+      }
+      @keyframes slide {
+        from {
+          transform: scaleX(0.2);
+        }
+        to {
+          transform: scaleX(1);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .mv .bar {
+          animation: none;
+        }
+      }
+      ol.tl {
+        list-style: none;
+        margin: 0;
+        padding: 0 0 0 4px;
+        font-size: 13px;
+        line-height: 18px;
+      }
+      ol.tl li {
+        position: relative;
+        padding: 0 0 12px 20px;
+        border-left: 2px solid var(--border);
+      }
+      ol.tl li::before {
+        content: '';
+        position: absolute;
+        left: -6px;
+        top: 4px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--surface);
+        border: 2px solid var(--text-subtle);
+      }
+      ol.tl li.cur::before {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+      ol.tl time {
+        display: block;
+        color: var(--text-subtle);
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>JobTrack design system</h1>
+      <p>
+        Source: <code>apps/web/src/index.css</code>. Green tag = real project token. Amber tag =
+        board system, accepted in Phase 2.
+      </p>
+
+      <h2>Project tokens <span class="tag real">Real · apps/web/src/index.css</span></h2>
+      <div class="grid">
+        <div class="sw">
+          <div class="chip" style="background: #1f2937; color: #f9fafb">Aa</div>
+          <div class="lbl">Text<code>#1f2937</code></div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background: #f9fafb; color: #1f2937">Aa</div>
+          <div class="lbl">Background<code>#f9fafb</code></div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="font-family: system-ui, sans-serif">Ag 123</div>
+          <div class="lbl">Font<code>system-ui, sans-serif</code></div>
+        </div>
+        <div class="sw">
+          <div class="chip">48rem</div>
+          <div class="lbl">.app max-width<code>margin 4rem auto · padding 0 1.5rem</code></div>
+        </div>
+      </div>
+
+      <div class="part">
+        <h2>
+          Neutrals &amp; roles
+          <span class="tag prop">Accepted in Phase 2</span>
+        </h2>
+        <div class="grid">
+          <div class="sw">
+            <div class="chip" style="background: #ffffff; border-bottom: 1px solid #e5e7eb"></div>
+            <div class="lbl">--surface<code>#ffffff</code></div>
+          </div>
+          <div class="sw">
+            <div class="chip" style="background: #f3f4f6"></div>
+            <div class="lbl">--surface-sunken<code>#f3f4f6</code></div>
+          </div>
+          <div class="sw">
+            <div class="chip" style="background: #e5e7eb"></div>
+            <div class="lbl">--border<code>#e5e7eb</code></div>
+          </div>
+          <div class="sw">
+            <div class="chip" style="background: #d1d5db"></div>
+            <div class="lbl">--border-strong<code>#d1d5db</code></div>
+          </div>
+          <div class="sw">
+            <div class="chip" style="background: #4b5563; color: #fff">7.23</div>
+            <div class="lbl">--text-muted<code>#4b5563</code></div>
+          </div>
+          <div class="sw">
+            <div class="chip" style="background: #6b7280; color: #fff">4.63</div>
+            <div class="lbl">--text-subtle<code>#6b7280</code></div>
+          </div>
+          <div class="sw">
+            <div class="chip" style="background: #2563eb; color: #fff">5.17</div>
+            <div class="lbl">--accent / --focus<code>#2563eb</code></div>
+          </div>
+          <div class="sw">
+            <div class="chip" style="background: #f0fdf4; color: #15803d">4.79</div>
+            <div class="lbl">--valid on --valid-bg<code>#15803d / #f0fdf4</code></div>
+          </div>
+          <div class="sw">
+            <div
+              class="chip"
+              style="background: #fef2f2; color: #b91c1c; border-bottom: 1px solid #fca5a5"
+            >
+              5.91
+            </div>
+            <div class="lbl">--danger on --danger-bg<code>#b91c1c / #fef2f2 / #fca5a5</code></div>
+          </div>
+          <div class="sw">
+            <div class="chip" style="background: #1f2937; color: #f9fafb">
+              Press
+              <kbd
+                style="background: #374151; color: #f9fafb; border-color: #6b7280; margin-left: 4px"
+                >Space</kbd
+              >
+            </div>
+            <div class="lbl">--inverse-bg / --inverse-raised<code>#1f2937 / #374151</code></div>
+          </div>
+          <div class="sw">
+            <div class="chip" style="background: rgba(17, 24, 39, 0.32)"></div>
+            <div class="lbl">--scrim<code>rgba(17,24,39,.32)</code></div>
+          </div>
+          <div class="sw">
+            <div
+              class="chip"
+              style="
+                background: repeating-linear-gradient(135deg, #f3f4f6 0 8px, #f9fafb 8px 16px);
+                color: #4b5563;
+                font-size: 12px;
+              "
+            >
+              Not allowed
+            </div>
+            <div class="lbl">--hatch<code>#f3f4f6 / #f9fafb</code></div>
+          </div>
+          <div class="sw">
+            <div
+              class="chip"
+              style="
+                font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                font-size: 12px;
+              "
+            >
+              REJECTED
+            </div>
+            <div class="lbl">--font-mono<code>ui-monospace stack</code></div>
+          </div>
+        </div>
+
+        <h2>Status colors <span class="tag prop">Accepted in Phase 2</span></h2>
+        <div class="grid" style="grid-template-columns: repeat(9, 1fr)">
+          <div class="sw">
+            <div class="chip" style="background: #f1f5f9; color: #475569">Wishlist</div>
+            <div class="lbl"><code>#475569 / #f1f5f9</code><code>6.92</code></div>
+          </div>
+          <div class="sw">
+            <div class="chip" style="background: #dbeafe; color: #1d4ed8">Applied</div>
+            <div class="lbl"><code>#1d4ed8 / #dbeafe</code><code>5.49</code></div>
+          </div>
+          <div class="sw">
+            <div class="chip" style="background: #e0e7ff; color: #4338ca">Screening</div>
+            <div class="lbl"><code>#4338ca / #e0e7ff</code><code>6.41</code></div>
+          </div>
+          <div class="sw">
+            <div class="chip" style="background: #ede9fe; color: #6d28d9; font-size: 12px">
+              Technical int.
+            </div>
+            <div class="lbl"><code>#6d28d9 / #ede9fe</code><code>5.98</code></div>
+          </div>
+          <div class="sw">
+            <div class="chip" style="background: #fae8ff; color: #86198f; font-size: 12px">
+              Final interview
+            </div>
+            <div class="lbl"><code>#86198f / #fae8ff</code><code>7.08</code></div>
+          </div>
+          <div class="sw">
+            <div class="chip" style="background: #fef3c7; color: #92400e">Offer</div>
+            <div class="lbl"><code>#92400e / #fef3c7</code><code>6.37</code></div>
+          </div>
+          <div class="sw">
+            <div class="chip" style="background: #dcfce7; color: #166534">Accepted</div>
+            <div class="lbl"><code>#166534 / #dcfce7</code><code>6.49</code></div>
+          </div>
+          <div class="sw">
+            <div class="chip" style="background: #fee2e2; color: #b91c1c">Rejected</div>
+            <div class="lbl"><code>#b91c1c / #fee2e2</code><code>5.30</code></div>
+          </div>
+          <div class="sw">
+            <div class="chip" style="background: #f3f4f6; color: #4b5563">Withdrawn</div>
+            <div class="lbl"><code>#4b5563 / #f3f4f6</code><code>6.87</code></div>
+          </div>
+        </div>
+
+        <h2>Type scale <span class="tag prop">Accepted in Phase 2</span></h2>
+        <div class="row" style="align-items: baseline">
+          <div style="font-size: 20px; line-height: 28px; font-weight: 600">20/28 Applications</div>
+          <div style="font-size: 16px; line-height: 24px; font-weight: 600">
+            16/24 Pinecrest Software
+          </div>
+          <div style="font-size: 14px; line-height: 20px; font-weight: 600">14/20 Kestrel Bank</div>
+          <div style="font-size: 13px; line-height: 18px; color: #4b5563">
+            13/18 Junior Full-Stack Developer
+          </div>
+          <div
+            style="
+              font-size: 12px;
+              line-height: 16px;
+              color: #6b7280;
+              font-variant-numeric: tabular-nums;
+            "
+          >
+            12/16 Applied Dec 10
+          </div>
+        </div>
+
+        <h2>
+          Spacing · radius · shadows
+          <span class="tag prop">Accepted in Phase 2</span>
+        </h2>
+        <div class="row">
+          <div class="box" style="padding: 0">
+            <div style="width: 4px; height: 24px; background: #2563eb"></div>
+          </div>
+          4
+          <div class="box" style="padding: 0">
+            <div style="width: 8px; height: 24px; background: #2563eb"></div>
+          </div>
+          8
+          <div class="box" style="padding: 0">
+            <div style="width: 12px; height: 24px; background: #2563eb"></div>
+          </div>
+          12
+          <div class="box" style="padding: 0">
+            <div style="width: 16px; height: 24px; background: #2563eb"></div>
+          </div>
+          16
+          <div class="box" style="padding: 0">
+            <div style="width: 24px; height: 24px; background: #2563eb"></div>
+          </div>
+          24
+          <div class="box" style="padding: 0">
+            <div style="width: 32px; height: 24px; background: #2563eb"></div>
+          </div>
+          32
+          <div class="box" style="border-radius: 4px">--r-sm 4px</div>
+          <div class="box" style="border-radius: 8px">--r-md 8px</div>
+          <div class="box" style="border-radius: 12px">--r-lg 12px</div>
+          <div class="box" style="border-radius: 999px">--r-pill</div>
+          <div class="box" style="border: 0; box-shadow: var(--sh-card); border-radius: 8px">
+            --sh-card
+          </div>
+          <div class="box" style="border: 0; box-shadow: var(--sh-lift); border-radius: 8px">
+            --sh-lift
+          </div>
+          <div class="box" style="border: 0; box-shadow: var(--sh-overlay); border-radius: 8px">
+            --sh-overlay
+          </div>
+        </div>
+
+        <h2>Motion <span class="tag prop">Accepted in Phase 2</span></h2>
+        <div class="motion">
+          <div class="mv">--dur-fast 120ms · hover, target highlight</div>
+          <div class="mv">--dur-base 200ms · drawer, toast, settle</div>
+          <div class="mv">
+            --ease-out cubic-bezier(.2,0,0,1)
+            <div class="bar"></div>
+          </div>
+          <div class="mv">
+            Reduced motion: 0ms, no travel, no tilt, no shimmer (this bar stops).
+          </div>
+        </div>
+
+        <h2>Components <span class="tag prop">Accepted in Phase 2</span></h2>
+        <div class="row" style="align-items: flex-start">
+          <div class="card">
+            <b>Kestrel Bank</b>Software Engineer, Early Careers
+            <div class="m">Madrid · Hybrid · €34k–38k</div>
+            <div class="d">Applied Nov 6</div>
+          </div>
+          <div class="card focus">
+            <b>Pinecrest Software</b>Junior Full-Stack Developer
+            <div class="m">Spain · Remote · €33k–36k</div>
+            <div class="d">Applied Oct 28</div>
+            <div class="hint">Press <kbd>Space</kbd> to pick up · <kbd>Enter</kbd> for details</div>
+          </div>
+          <div class="card lift">
+            <b>Pinecrest Software</b>Junior Full-Stack Developer
+            <div class="m">Spain · Remote</div>
+            <div class="d">Dragging</div>
+          </div>
+          <div>
+            <div class="zone valid">✓ Drop to move here</div>
+            <div class="zone over" style="margin-top: 8px">Release to move to Rejected</div>
+          </div>
+          <div class="zone invalid">Not allowed from Offer</div>
+        </div>
+        <div class="row" style="margin-top: 24px; align-items: flex-start">
+          <div class="toast" role="note">
+            <b>Couldn't move Quanta Retail</b><br />Cannot change status from REJECTED to OFFER.
+            REJECTED is a final status<br /><span style="color: #4b5563">Nothing was changed.</span>
+          </div>
+          <div>
+            <span class="badge" style="background: #fef3c7; color: #92400e">Offer</span>
+            <span class="badge" style="background: #fee2e2; color: #b91c1c">Rejected</span>
+          </div>
+          <button class="btn primary" type="button">Primary</button>
+          <button class="btn" type="button">Secondary</button>
+          <ol class="tl">
+            <li>Created as Applied<time>Oct 28, 2025</time></li>
+            <li>Applied → Screening<time>Nov 3, 2025</time></li>
+            <li class="cur">Final interview → Offer<time>Dec 10, 2025</time></li>
+          </ol>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

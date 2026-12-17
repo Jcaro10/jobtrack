@@ -10,7 +10,8 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import type { Application, StatusChange } from './application.js';
+import type { StatusChange } from './application.js';
+import type { ApplicationView } from './application-view.js';
 import { ApplicationsService } from './applications.service.js';
 import { ChangeStatusDto } from './dto/change-status.dto.js';
 import { CreateApplicationDto } from './dto/create-application.dto.js';
@@ -22,17 +23,17 @@ export class ApplicationsController {
   constructor(private readonly applications: ApplicationsService) {}
 
   @Post()
-  create(@Body() body: CreateApplicationDto): Promise<Application> {
+  create(@Body() body: CreateApplicationDto): Promise<ApplicationView> {
     return this.applications.create(body);
   }
 
   @Get()
-  findAll(): Promise<Application[]> {
+  findAll(): Promise<ApplicationView[]> {
     return this.applications.findAll();
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseUUIDPipe) id: string): Promise<Application> {
+  findOne(@Param('id', ParseUUIDPipe) id: string): Promise<ApplicationView> {
     return this.applications.findOne(id);
   }
 
@@ -40,7 +41,7 @@ export class ApplicationsController {
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateApplicationDto,
-  ): Promise<Application> {
+  ): Promise<ApplicationView> {
     return this.applications.update(id, body);
   }
 
@@ -48,7 +49,7 @@ export class ApplicationsController {
   changeStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: ChangeStatusDto,
-  ): Promise<Application> {
+  ): Promise<ApplicationView> {
     return this.applications.changeStatus(id, body.status);
   }
 

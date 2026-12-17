@@ -202,6 +202,51 @@ describe('ApplicationsService', () => {
       );
     });
 
+    describe('allowedNext', () => {
+      it('lists the statuses a non-final application can move to, in pipeline order', async () => {
+        const created = await service.create(newApplication({ status: 'APPLIED' }));
+
+        const expected = [
+          'SCREENING',
+          'TECHNICAL_INTERVIEW',
+          'FINAL_INTERVIEW',
+          'OFFER',
+          'REJECTED',
+          'WITHDRAWN',
+        ];
+        expect(created.allowedNext).toEqual(expected);
+        expect((await service.findOne(created.id)).allowedNext).toEqual(expected);
+        expect((await service.findAll()).map((a) => a.allowedNext)).toEqual([expected]);
+        expect((await service.update(created.id, { notes: 'x' })).allowedNext).toEqual(expected);
+      });
+
+      it('is empty for a final status', async () => {
+        const created = await service.create(newApplication({ status: 'REJECTED' }));
+
+        expect(created.allowedNext).toEqual([]);
+        expect((await service.findOne(created.id)).allowedNext).toEqual([]);
+      });
+
+      it('follows the new status after a status change', async () => {
+        const created = await service.create(newApplication({ status: 'APPLIED' }));
+
+        const offer = await service.changeStatus(created.id, 'OFFER');
+        expect(offer.allowedNext).toEqual(['ACCEPTED', 'REJECTED', 'WITHDRAWN']);
+
+        const accepted = await service.changeStatus(created.id, 'ACCEPTED');
+        expect(accepted.allowedNext).toEqual([]);
+        expect((await service.findOne(created.id)).allowedNext).toEqual([]);
+      });
+
+      it('is not added to the status history', async () => {
+        const created = await service.create(newApplication());
+
+        const [entry] = await service.statusHistory(created.id);
+
+        expect(entry).not.toHaveProperty('allowedNext');
+      });
+    });
+
     it('removes the history together with its application', async () => {
       const created = await service.create(newApplication());
 

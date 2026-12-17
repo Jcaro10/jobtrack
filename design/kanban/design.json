@@ -1,0 +1,28 @@
+{
+  "title": "Kanban board",
+  "brief": "JobTrack board screen for a junior developer tracking job applications: 9 statuses in pipeline order, drag cards between columns using allowedNext (valid targets highlighted, invalid dimmed), 409 rejected-move error, card detail with status history, loading and empty states, visible keyboard focus. Desktop 1440x900, degrades to narrow screens.",
+  "feature": "odd/tasks/jobtrack-fase-2-kanban.md",
+  "artboards": [
+    {
+      "file": "01-full-board.html",
+      "title": "Full pipeline board",
+      "tradeoff": "All 9 statuses side by side with no hidden state; needs horizontal scroll at 1440 (about 5.5 columns visible), so drop targets can sit off-screen while dragging",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-closed-lane.html",
+      "title": "Active pipeline + Closed lane",
+      "tradeoff": "6 active columns fit 1440 with no scroll and closed outcomes fold into one lane; closed cards are one click away and columns are narrower (~180px)",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-stage-rows.html",
+      "title": "Stage rows + detail pane",
+      "tradeoff": "Stage-first rows with a pipeline strip and an always-on history pane; strongest on narrow screens and for reading history, but drags travel vertically and the pane costs 380px of board width",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}

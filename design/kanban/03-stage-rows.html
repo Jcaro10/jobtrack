@@ -1,0 +1,1241 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JobTrack — Board · 03 Stage rows + detail pane</title>
+    <style>
+      :root {
+        /* Project tokens — apps/web/src/index.css */
+        font-family: system-ui, sans-serif;
+        color: #1f2937;
+        background: #f9fafb;
+        /* Proposed starter — pending user acceptance (design/system.md) */
+        --surface: #ffffff;
+        --surface-sunken: #f3f4f6;
+        --border: #e5e7eb;
+        --border-strong: #d1d5db;
+        --text-muted: #4b5563;
+        --text-subtle: #6b7280;
+        --accent: #2563eb;
+        --focus: #2563eb;
+        --valid: #15803d;
+        --valid-bg: #f0fdf4;
+        --danger: #b91c1c;
+        --danger-bg: #fef2f2;
+        --danger-border: #fca5a5;
+        --r-sm: 4px;
+        --r-md: 8px;
+        --r-lg: 12px;
+        --r-pill: 999px;
+        --sh-card: 0 1px 2px rgba(17, 24, 39, 0.06), 0 1px 3px rgba(17, 24, 39, 0.1);
+        --sh-lift: 0 12px 24px -4px rgba(17, 24, 39, 0.22), 0 4px 8px rgba(17, 24, 39, 0.08);
+        --sh-overlay: 0 20px 40px -8px rgba(17, 24, 39, 0.25);
+        --dur-fast: 120ms;
+        --dur-base: 200ms;
+        --ease-out: cubic-bezier(0.2, 0, 0, 1);
+      }
+      .st-WISHLIST {
+        --st-fg: #475569;
+        --st-bg: #f1f5f9;
+      }
+      .st-APPLIED {
+        --st-fg: #1d4ed8;
+        --st-bg: #dbeafe;
+      }
+      .st-SCREENING {
+        --st-fg: #4338ca;
+        --st-bg: #e0e7ff;
+      }
+      .st-TECHNICAL_INTERVIEW {
+        --st-fg: #6d28d9;
+        --st-bg: #ede9fe;
+      }
+      .st-FINAL_INTERVIEW {
+        --st-fg: #86198f;
+        --st-bg: #fae8ff;
+      }
+      .st-OFFER {
+        --st-fg: #92400e;
+        --st-bg: #fef3c7;
+      }
+      .st-ACCEPTED {
+        --st-fg: #166534;
+        --st-bg: #dcfce7;
+      }
+      .st-REJECTED {
+        --st-fg: #b91c1c;
+        --st-bg: #fee2e2;
+      }
+      .st-WITHDRAWN {
+        --st-fg: #4b5563;
+        --st-bg: #f3f4f6;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #e5e7eb;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+      }
+      .frame {
+        container-type: inline-size;
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        margin: 0 auto;
+        background: #f9fafb;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 380px;
+        grid-template-rows: auto minmax(0, 1fr);
+      }
+      body.narrow .frame {
+        width: 390px;
+        border-left: 1px solid #d1d5db;
+        border-right: 1px solid #d1d5db;
+      }
+      :focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+      kbd {
+        font:
+          600 11px/14px system-ui,
+          sans-serif;
+        border: 1px solid var(--border-strong);
+        border-bottom-width: 2px;
+        border-radius: var(--r-sm);
+        padding: 0 4px;
+        background: var(--surface);
+        color: #1f2937;
+      }
+
+      .top {
+        grid-column: 1/-1;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 12px 24px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+      }
+      .brand {
+        font-weight: 600;
+        font-size: 14px;
+        color: #1f2937;
+        text-decoration: none;
+      }
+      .top h1 {
+        font-size: 20px;
+        line-height: 28px;
+        margin: 0;
+      }
+      .summary {
+        font-size: 13px;
+        color: var(--text-muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .loading-msg {
+        display: none;
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+      .mode-loading .loading-msg {
+        display: inline;
+      }
+
+      main {
+        min-height: 0;
+        overflow-y: auto;
+        padding: 12px 24px 72px;
+      }
+      /* Pipeline strip: stage navigation with counts */
+      .strip {
+        display: flex;
+        gap: 2px;
+        margin: 0 0 12px;
+        padding: 0;
+        list-style: none;
+      }
+      .strip li {
+        flex: 1;
+        min-width: 0;
+      }
+      .strip a {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        padding: 6px 10px 6px 16px;
+        background: var(--st-bg);
+        color: var(--st-fg);
+        text-decoration: none;
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 600;
+        clip-path: polygon(
+          0 0,
+          calc(100% - 10px) 0,
+          100% 50%,
+          calc(100% - 10px) 100%,
+          0 100%,
+          10px 50%
+        );
+        min-height: 44px;
+        justify-content: center;
+      }
+      .strip li:first-child a {
+        clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+        border-radius: var(--r-md) 0 0 var(--r-md);
+      }
+      .strip b {
+        font-size: 16px;
+        line-height: 20px;
+        font-variant-numeric: tabular-nums;
+      }
+      .strip .closed-step a {
+        clip-path: none;
+        border-radius: 0 var(--r-md) var(--r-md) 0;
+        background: var(--surface-sunken);
+        color: var(--text-muted);
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 168px minmax(0, 1fr);
+        gap: 12px;
+        align-items: stretch;
+        padding: 8px;
+        margin-bottom: 8px;
+        border-radius: var(--r-lg);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        transition: background var(--dur-fast) var(--ease-out);
+      }
+      .rh {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 4px 4px 4px 12px;
+        border-left: 3px solid var(--st-fg);
+      }
+      .rh h2 {
+        margin: 0;
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 600;
+        color: #1f2937;
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+      }
+      .rh .step {
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--text-subtle);
+      }
+      .count {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-muted);
+        background: var(--surface-sunken);
+        border-radius: var(--r-pill);
+        padding: 0 8px;
+        font-variant-numeric: tabular-nums;
+      }
+      .note {
+        display: none;
+        margin: 4px 0 0;
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 600;
+      }
+      .cards {
+        list-style: none;
+        margin: 0;
+        padding: 2px;
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        align-items: stretch;
+      }
+      .cards > li {
+        flex: 0 0 236px;
+      }
+      .card {
+        position: relative;
+        height: 100%;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--r-md);
+        padding: 8px 10px;
+        cursor: grab;
+        font-size: 13px;
+        line-height: 18px;
+      }
+      .card:hover {
+        border-color: var(--border-strong);
+        box-shadow: var(--sh-card);
+      }
+      .card:focus-visible,
+      .card.is-focused {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+      .card[aria-current='true'] {
+        box-shadow: inset 4px 0 0 var(--accent);
+        padding-left: 14px;
+      }
+      .viewing {
+        display: none;
+        position: absolute;
+        right: 8px;
+        top: 8px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--accent);
+      }
+      .card[aria-current='true'] .viewing {
+        display: block;
+      }
+      .co {
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 600;
+        padding-right: 52px;
+      }
+      .pos {
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .meta {
+        margin-top: 4px;
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--text-muted);
+      }
+      .meta time {
+        color: var(--text-subtle);
+        font-variant-numeric: tabular-nums;
+      }
+      .hint {
+        display: none;
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px solid var(--border);
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--text-muted);
+      }
+      .card:focus-visible .hint,
+      .card.is-focused .hint {
+        display: block;
+      }
+      .empty {
+        flex: 1 1 auto !important;
+        display: flex;
+        align-items: center;
+        padding: 10px 12px;
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--r-md);
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--text-muted);
+      }
+      .empty b {
+        color: #1f2937;
+        margin-right: 6px;
+      }
+      .placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        min-height: 72px;
+        border: 2px dashed var(--border-strong);
+        border-radius: var(--r-md);
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+      .sk {
+        height: 72px;
+        border-radius: var(--r-md);
+        background: linear-gradient(90deg, #e5e7eb 0, #f3f4f6 40%, #e5e7eb 80%) 0 0/300% 100%;
+        animation: shimmer 1.2s linear infinite;
+      }
+      @keyframes shimmer {
+        to {
+          background-position: -200% 0;
+        }
+      }
+
+      .closed-h {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin: 16px 0 8px;
+        font-size: 14px;
+        line-height: 20px;
+      }
+      .closed-h span {
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--text-muted);
+      }
+      .closed-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .closed-grid .row {
+        grid-template-columns: 1fr;
+        margin: 0;
+      }
+      .closed-grid .rh {
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+        justify-content: flex-start;
+      }
+      .closed-grid .cards {
+        flex-direction: column;
+      }
+      .closed-grid .cards > li {
+        flex: none;
+      }
+
+      /* Inline 409 */
+      .inline-err {
+        display: none;
+        flex: 0 0 340px !important;
+        background: var(--danger-bg);
+        border: 1px solid var(--danger-border);
+        border-radius: var(--r-md);
+        padding: 8px 10px;
+        font-size: 12px;
+        line-height: 16px;
+      }
+      .inline-err .t {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--danger);
+      }
+      .inline-err code {
+        display: block;
+        margin: 2px 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px;
+        color: #1f2937;
+      }
+      .inline-err .out {
+        color: var(--text-muted);
+      }
+      .mode-error .inline-err {
+        display: block;
+      }
+      .closed-grid .inline-err {
+        flex: none !important;
+      }
+      .returned {
+        border-color: var(--danger);
+        box-shadow: inset 0 0 0 1px var(--danger);
+      }
+
+      /* Drag state */
+      .row.valid {
+        background: var(--valid-bg);
+        outline: 2px dashed var(--valid);
+        outline-offset: -2px;
+      }
+      .row.valid.over {
+        outline-style: solid;
+      }
+      .row.valid .note,
+      .row.invalid .note,
+      .row.origin .note {
+        display: block;
+      }
+      .row.valid .note {
+        color: var(--valid);
+      }
+      .row.invalid .note,
+      .row.origin .note {
+        color: var(--text-muted);
+      }
+      .row.invalid {
+        background: repeating-linear-gradient(135deg, #f3f4f6 0 8px, #f9fafb 8px 16px);
+      }
+      .row.invalid .cards {
+        opacity: 0.45;
+      }
+      .lifted {
+        box-shadow: var(--sh-lift);
+        transform: rotate(-1.5deg);
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+        cursor: grabbing;
+      }
+      .kbar {
+        display: none;
+        position: absolute;
+        left: 24px;
+        bottom: 16px;
+        z-index: 4;
+        background: #1f2937;
+        color: #f9fafb;
+        border-radius: var(--r-md);
+        padding: 8px 14px;
+        font-size: 13px;
+        line-height: 18px;
+        box-shadow: var(--sh-overlay);
+        max-width: calc(100% - 432px);
+      }
+      .kbar kbd {
+        background: #374151;
+        color: #f9fafb;
+        border-color: #6b7280;
+      }
+      .mode-drag .kbar {
+        display: block;
+      }
+
+      /* Persistent detail pane */
+      .pane {
+        min-height: 0;
+        overflow-y: auto;
+        background: var(--surface);
+        border-left: 1px solid var(--border);
+        padding: 20px 24px 72px;
+        position: relative;
+      }
+      .pane-empty {
+        margin-top: 120px;
+        text-align: center;
+        color: var(--text-muted);
+        font-size: 13px;
+        line-height: 18px;
+      }
+      .pane-empty b {
+        display: block;
+        color: #1f2937;
+        font-size: 14px;
+        margin-bottom: 4px;
+      }
+      .pane h2 {
+        margin: 6px 0 0;
+        font-size: 16px;
+        line-height: 24px;
+      }
+      .pane .sub {
+        color: var(--text-muted);
+        font-size: 14px;
+        line-height: 20px;
+      }
+      .badge {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 16px;
+        padding: 2px 6px;
+        border-radius: var(--r-sm);
+        background: var(--st-bg);
+        color: var(--st-fg);
+      }
+      .icon-btn {
+        border: 0;
+        background: transparent;
+        border-radius: var(--r-md);
+        width: 32px;
+        height: 32px;
+        cursor: pointer;
+        color: var(--text-muted);
+        font-size: 18px;
+        line-height: 1;
+      }
+      .icon-btn:hover {
+        background: var(--surface-sunken);
+      }
+      .close {
+        position: absolute;
+        right: 16px;
+        top: 16px;
+      }
+      .btn {
+        font:
+          600 13px/18px system-ui,
+          sans-serif;
+        border-radius: var(--r-md);
+        padding: 7px 12px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: #1f2937;
+        cursor: pointer;
+        min-height: 32px;
+      }
+      .btn:hover {
+        background: var(--surface-sunken);
+      }
+      h3 {
+        font-size: 13px;
+        line-height: 18px;
+        margin: 20px 0 8px;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      dl.facts {
+        display: grid;
+        grid-template-columns: 96px 1fr;
+        gap: 6px 12px;
+        margin: 16px 0 0;
+        font-size: 13px;
+        line-height: 18px;
+      }
+      dl.facts dt {
+        color: var(--text-muted);
+      }
+      dl.facts dd {
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      .moves {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .moves p {
+        width: 100%;
+        margin: 0;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+      /* History as a mini pipeline: steps reached, with dates */
+      ol.tl {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        font-size: 13px;
+        line-height: 18px;
+      }
+      ol.tl li {
+        display: flex;
+        gap: 10px;
+        padding: 6px 8px;
+        border-radius: var(--r-md);
+      }
+      ol.tl li + li {
+        margin-top: 2px;
+      }
+      ol.tl .badge {
+        flex: none;
+        min-width: 120px;
+        text-align: center;
+      }
+      ol.tl .info {
+        display: flex;
+        flex-direction: column;
+      }
+      ol.tl time {
+        color: var(--text-subtle);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      ol.tl .raw {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px;
+        color: var(--text-subtle);
+      }
+      ol.tl li.cur {
+        background: var(--surface-sunken);
+      }
+      .now {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--accent);
+        margin-left: 6px;
+      }
+      .days {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      /* Mockup bar sits above the app frame so it never covers UI */
+      .mock {
+        order: -1;
+        flex: none;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        align-items: center;
+        background: #fff;
+        border-bottom: 1px dashed #6b7280;
+        padding: 6px 12px;
+        font-size: 12px;
+      }
+      .mock b {
+        color: var(--text-muted);
+        margin-right: 4px;
+      }
+      .mock button {
+        font:
+          12px/16px system-ui,
+          sans-serif;
+        border: 1px solid var(--border-strong);
+        background: #fff;
+        border-radius: var(--r-sm);
+        padding: 4px 8px;
+        cursor: pointer;
+        color: #1f2937;
+      }
+      .mock button[aria-pressed='true'] {
+        background: #1f2937;
+        color: #f9fafb;
+        border-color: #1f2937;
+      }
+
+      /* Narrow: header stacks above each row, cards scroll sideways, pane becomes a bottom sheet */
+      @container (max-width:760px) {
+        .frame {
+          grid-template-columns: 1fr;
+        }
+        .top {
+          flex-wrap: wrap;
+          gap: 4px 12px;
+          padding: 10px 16px;
+        }
+        main {
+          padding: 12px 16px 88px;
+        }
+        .strip {
+          overflow-x: auto;
+        }
+        .strip li {
+          flex: 0 0 112px;
+        }
+        .row {
+          grid-template-columns: 1fr;
+        }
+        .rh {
+          flex-direction: row;
+          align-items: center;
+          gap: 8px;
+          justify-content: flex-start;
+        }
+        .cards {
+          scroll-snap-type: x mandatory;
+        }
+        .cards > li {
+          flex-basis: 80%;
+          scroll-snap-align: start;
+        }
+        .closed-grid {
+          grid-template-columns: 1fr;
+        }
+        .pane {
+          position: absolute;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          max-height: 80%;
+          z-index: 7;
+          border-left: 0;
+          border-radius: var(--r-lg) var(--r-lg) 0 0;
+          box-shadow: var(--sh-overlay);
+          display: none;
+        }
+        .mode-detail .pane {
+          display: block;
+        }
+        .kbar {
+          left: 16px;
+          right: 16px;
+          max-width: none;
+        }
+        .inline-err {
+          flex-basis: 80% !important;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition-duration: 0ms !important;
+          animation: none !important;
+        }
+        .lifted {
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame" id="frame">
+      <header class="top">
+        <a class="brand" href="#">JobTrack</a>
+        <h1>Applications</h1>
+        <span class="summary" id="summary"></span>
+        <span class="loading-msg" role="status">Loading applications…</span>
+      </header>
+      <main id="main" aria-label="Applications by status"></main>
+      <aside class="pane" id="pane" aria-label="Application details" tabindex="-1"></aside>
+      <div class="kbar" id="kbar" aria-hidden="true"></div>
+    </div>
+    <p id="dnd-help" class="sr">
+      To pick up a card, press Space. While dragging, use the arrow keys to choose a stage that
+      allows the move, Space to drop, or Escape to cancel. Press Enter to show details.
+    </p>
+    <div id="live" class="sr" aria-live="polite"></div>
+
+    <div class="mock" role="toolbar" aria-label="Mockup state (not part of the UI)">
+      <b>Mockup state</b>
+      <button type="button" data-set="board">Board + focus</button>
+      <button type="button" data-set="drag">Dragging</button>
+      <button type="button" data-set="error">409 error</button>
+      <button type="button" data-set="detail">Detail + history</button>
+      <button type="button" data-set="loading">Loading</button>
+      <button type="button" id="narrow" aria-pressed="false">Narrow 390px</button>
+    </div>
+
+    <script>
+      const ST = [
+        ['WISHLIST', 'Wishlist'],
+        ['APPLIED', 'Applied'],
+        ['SCREENING', 'Screening'],
+        ['TECHNICAL_INTERVIEW', 'Technical interview'],
+        ['FINAL_INTERVIEW', 'Final interview'],
+        ['OFFER', 'Offer'],
+        ['ACCEPTED', 'Accepted'],
+        ['REJECTED', 'Rejected'],
+        ['WITHDRAWN', 'Withdrawn'],
+      ];
+      const LABEL = Object.fromEntries(ST);
+      const NEXT = {
+        WISHLIST: ['APPLIED', 'WITHDRAWN'],
+        APPLIED: [
+          'SCREENING',
+          'TECHNICAL_INTERVIEW',
+          'FINAL_INTERVIEW',
+          'OFFER',
+          'REJECTED',
+          'WITHDRAWN',
+        ],
+        SCREENING: ['TECHNICAL_INTERVIEW', 'FINAL_INTERVIEW', 'OFFER', 'REJECTED', 'WITHDRAWN'],
+        TECHNICAL_INTERVIEW: ['FINAL_INTERVIEW', 'OFFER', 'REJECTED', 'WITHDRAWN'],
+        FINAL_INTERVIEW: ['OFFER', 'REJECTED', 'WITHDRAWN'],
+        OFFER: ['ACCEPTED', 'REJECTED', 'WITHDRAWN'],
+        ACCEPTED: [],
+        REJECTED: [],
+        WITHDRAWN: [],
+      };
+      const ACTIVE = ST.slice(0, 6),
+        CLOSED = ST.slice(6);
+      const MODE = { REMOTE: 'Remote', HYBRID: 'Hybrid', ONSITE: 'On-site' };
+      const MON = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
+      ];
+      const md = (s) => MON[+s.slice(5, 7) - 1] + ' ' + +s.slice(8, 10);
+      const mdy = (s) => md(s) + ', ' + s.slice(0, 4);
+      const days = (a, b) =>
+        Math.round(
+          (Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) -
+            Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) /
+            864e5,
+        );
+      const APPS = [
+        {
+          id: 'a1',
+          c: 'Northwind Health',
+          p: 'Junior Frontend Developer',
+          s: 'WISHLIST',
+          at: '2025-12-12',
+          loc: 'Lisbon',
+          wm: 'REMOTE',
+          sal: null,
+          h: [['WISHLIST', '2025-12-12']],
+        },
+        {
+          id: 'a2',
+          c: 'Tessera Labs',
+          p: 'Junior Full-Stack Engineer (TypeScript)',
+          s: 'WISHLIST',
+          at: '2025-12-11',
+          loc: 'Barcelona',
+          wm: 'HYBRID',
+          sal: '€30k–34k',
+          h: [['WISHLIST', '2025-12-11']],
+        },
+        {
+          id: 'a3',
+          c: 'Brightline Logistics',
+          p: 'Frontend Developer I',
+          s: 'APPLIED',
+          at: '2025-12-09',
+          loc: 'Madrid',
+          wm: 'HYBRID',
+          sal: '€28k–32k',
+          h: [['APPLIED', '2025-12-09']],
+        },
+        {
+          id: 'a4',
+          c: 'Cobalt Payments',
+          p: 'Junior Software Engineer',
+          s: 'APPLIED',
+          at: '2025-12-04',
+          loc: 'Berlin',
+          wm: 'REMOTE',
+          sal: '€42k–48k',
+          h: [
+            ['WISHLIST', '2025-11-30'],
+            ['APPLIED', '2025-12-04'],
+          ],
+        },
+        {
+          id: 'a5',
+          c: 'Fieldnote',
+          p: 'Junior React Developer',
+          s: 'APPLIED',
+          at: '2025-12-02',
+          loc: 'Valencia',
+          wm: 'ONSITE',
+          sal: null,
+          h: [['APPLIED', '2025-12-02']],
+        },
+        {
+          id: 'a6',
+          c: 'Halcyon Analytics',
+          p: 'Junior Backend Developer (Node.js)',
+          s: 'SCREENING',
+          at: '2025-11-25',
+          loc: 'Dublin',
+          wm: 'REMOTE',
+          sal: '€38k–42k',
+          h: [
+            ['APPLIED', '2025-11-25'],
+            ['SCREENING', '2025-12-05'],
+          ],
+        },
+        {
+          id: 'a7',
+          c: 'Orbita Travel',
+          p: 'Graduate Software Engineer',
+          s: 'SCREENING',
+          at: '2025-11-21',
+          loc: 'Málaga',
+          wm: 'HYBRID',
+          sal: null,
+          h: [
+            ['APPLIED', '2025-11-21'],
+            ['SCREENING', '2025-12-01'],
+          ],
+        },
+        {
+          id: 'a8',
+          c: 'Lumen Studio',
+          p: 'Junior Frontend Engineer',
+          s: 'TECHNICAL_INTERVIEW',
+          at: '2025-11-14',
+          loc: 'Amsterdam',
+          wm: 'REMOTE',
+          sal: '€40k–45k',
+          h: [
+            ['APPLIED', '2025-11-14'],
+            ['SCREENING', '2025-11-20'],
+            ['TECHNICAL_INTERVIEW', '2025-12-08'],
+          ],
+        },
+        {
+          id: 'a9',
+          c: 'Kestrel Bank',
+          p: 'Software Engineer, Early Careers',
+          s: 'FINAL_INTERVIEW',
+          at: '2025-11-06',
+          loc: 'Madrid',
+          wm: 'HYBRID',
+          sal: '€34k–38k',
+          h: [
+            ['APPLIED', '2025-11-06'],
+            ['SCREENING', '2025-11-12'],
+            ['TECHNICAL_INTERVIEW', '2025-11-19'],
+            ['FINAL_INTERVIEW', '2025-12-03'],
+          ],
+        },
+        {
+          id: 'a10',
+          c: 'Pinecrest Software',
+          p: 'Junior Full-Stack Developer',
+          s: 'OFFER',
+          at: '2025-10-28',
+          loc: 'Spain',
+          wm: 'REMOTE',
+          sal: '€33k–36k',
+          h: [
+            ['APPLIED', '2025-10-28'],
+            ['SCREENING', '2025-11-03'],
+            ['TECHNICAL_INTERVIEW', '2025-11-10'],
+            ['FINAL_INTERVIEW', '2025-11-24'],
+            ['OFFER', '2025-12-10'],
+          ],
+        },
+        {
+          id: 'a11',
+          c: 'Quanta Retail',
+          p: 'Frontend Developer',
+          s: 'REJECTED',
+          at: '2025-10-20',
+          loc: 'Barcelona',
+          wm: 'ONSITE',
+          sal: '€30k–33k',
+          h: [
+            ['APPLIED', '2025-10-20'],
+            ['SCREENING', '2025-10-27'],
+            ['TECHNICAL_INTERVIEW', '2025-11-05'],
+            ['REJECTED', '2025-11-13'],
+          ],
+        },
+        {
+          id: 'a12',
+          c: 'Sable Media',
+          p: 'Junior Web Developer',
+          s: 'REJECTED',
+          at: '2025-10-15',
+          loc: 'Porto',
+          wm: 'REMOTE',
+          sal: null,
+          h: [
+            ['APPLIED', '2025-10-15'],
+            ['REJECTED', '2025-10-29'],
+          ],
+        },
+        {
+          id: 'a13',
+          c: 'Atlas Insurance',
+          p: 'Trainee Developer',
+          s: 'WITHDRAWN',
+          at: '2025-10-10',
+          loc: 'Bilbao',
+          wm: 'ONSITE',
+          sal: '€24k–26k',
+          h: [
+            ['APPLIED', '2025-10-10'],
+            ['SCREENING', '2025-10-17'],
+            ['WITHDRAWN', '2025-10-24'],
+          ],
+        },
+      ];
+      const ORIG = JSON.stringify(APPS);
+      const DEFAULTS = {
+        focusId: 'a8',
+        dragId: 'a10',
+        over: 'ACCEPTED',
+        detailId: 'a10',
+        returnFocus: null,
+      };
+      const ui = Object.assign({ mode: 'board' }, DEFAULTS);
+      const byId = (id) => APPS.find((a) => a.id === id);
+      const $ = (s) => document.querySelector(s);
+
+      function cardHTML(a, extra) {
+        const can = NEXT[a.s].length > 0,
+          lift = /lifted/.test(extra || ''),
+          cur = ui.mode === 'detail' && a.id === ui.detailId && !lift;
+        return `<div class="card${extra || ''}" role="button" tabindex="${lift ? -1 : 0}" data-id="${a.id}" aria-roledescription="draggable" aria-describedby="dnd-help"${cur ? ' aria-current="true"' : ''}${lift ? ' aria-hidden="true"' : ''}>
+  <span class="viewing">Viewing</span>
+  <div class="co">${a.c}</div><div class="pos" title="${a.p}">${a.p}</div>
+  <div class="meta">${a.loc} · ${MODE[a.wm]}${a.sal ? ' · ' + a.sal : ''} · <time datetime="${a.at}">${a.s === 'WISHLIST' ? 'added' : 'applied'} ${md(a.at)}</time></div>
+  <div class="hint">${can ? 'Press <kbd>Space</kbd> to pick up · <kbd>Enter</kbd> for details' : 'Final status, can\u2019t be moved · <kbd>Enter</kbd> for details'}</div></div>`;
+      }
+      function target(s) {
+        if (ui.mode !== 'drag') return ['', ''];
+        const d = byId(ui.dragId);
+        if (s === d.s) return [' origin', 'Picked up from here'];
+        if (NEXT[d.s].includes(s))
+          return [
+            ' valid' + (s === ui.over ? ' over' : ''),
+            s === ui.over ? `Release to move to ${LABEL[s]}` : '✓ Drop to move here',
+          ];
+        return [' invalid', `Not allowed from ${LABEL[d.s]}`];
+      }
+      function rowHTML([s, l], i) {
+        const items = APPS.filter((a) => a.s === s),
+          [tc, note] = target(s),
+          d = ui.mode === 'drag' ? byId(ui.dragId) : null,
+          fin = !NEXT[s].length;
+        let body;
+        if (ui.mode === 'loading') body = '<li class="sk"></li><li class="sk"></li>';
+        else {
+          body =
+            (d && s === ui.over ? `<li>${cardHTML(d, ' lifted')}</li>` : '') +
+            items
+              .map((a) =>
+                d && a.id === d.id
+                  ? `<li><div class="placeholder">${d.c} · moving</div></li>`
+                  : `<li>${cardHTML(a, ui.mode === 'board' && a.id === ui.focusId ? ' is-focused' : ui.mode === 'error' && a.id === 'a11' ? ' returned' : '')}</li>` +
+                    (ui.mode === 'error' && a.id === 'a11'
+                      ? `<li class="inline-err" role="alert"><span class="t">Couldn't move Quanta Retail to Offer</span><code>Cannot change status from REJECTED to OFFER. REJECTED is a final status</code><span class="out">It was already rejected; your board was out of date. Nothing was changed.</span></li>`
+                      : ''),
+              )
+              .join('');
+          if (!body)
+            body = `<li class="empty"><span><b>${s === 'ACCEPTED' ? 'No accepted offers yet.' : 'Nothing here yet.'}</b>${s === 'ACCEPTED' ? 'Drag an Offer here when you say yes.' : `Drag a card here to move it to ${l}.`}</span></li>`;
+        }
+        return `<section class="row st-${s}${tc}" id="row-${s}" aria-labelledby="h-${s}"${ui.mode === 'loading' ? ' aria-busy="true"' : ''}>
+   <div class="rh">${fin ? '' : `<span class="step">Stage ${i + 1} of 6</span>`}<h2 id="h-${s}">${l}<span class="count">${ui.mode === 'loading' ? '–' : items.length}</span></h2><p class="note">${note}</p></div>
+   <ul class="cards">${body}</ul></section>`;
+      }
+      function paneHTML() {
+        if (ui.mode === 'loading') return '<div class="pane-empty"><b>Loading…</b></div>';
+        if (ui.mode !== 'detail')
+          return '<div class="pane-empty"><b>No application selected</b>Select a card to see its details and status history.<br>Tip: focus a card and press <kbd>Enter</kbd>.</div>';
+        const a = byId(ui.detailId),
+          last = a.h[a.h.length - 1][1];
+        const tl = a.h
+          .map(([to, at], i) => {
+            const from = i ? a.h[i - 1][0] : null,
+              cur = i === a.h.length - 1,
+              nx = a.h[i + 1];
+            return `<li class="${cur ? 'cur' : ''}"><span class="badge st-${to}">${LABEL[to]}</span><span class="info"><span>${from ? `from ${LABEL[from]}` : 'Created'}${cur ? '<span class="now">Current</span>' : ''}</span><time datetime="${at}">${mdy(at)}</time><span class="days">${nx ? days(at, nx[1]) + ' days in stage' : 'Since ' + md(at)}</span><span class="raw" aria-hidden="true">${from || 'null'} → ${to}</span></span></li>`;
+          })
+          .join('');
+        const moves = NEXT[a.s]
+          .map((s) => `<button class="btn" type="button">Move to ${LABEL[s]}</button>`)
+          .join('');
+        return `<button class="icon-btn close" type="button" aria-label="Close details" data-set="board">×</button>
+  <span class="badge st-${a.s}">${LABEL[a.s]}</span><h2 id="p-title">${a.c}</h2><div class="sub">${a.p}</div>
+  <dl class="facts"><dt>${a.s === 'WISHLIST' ? 'Added' : 'Applied'}</dt><dd>${mdy(a.at)}</dd><dt>Location</dt><dd>${a.loc}</dd><dt>Work mode</dt><dd>${MODE[a.wm]}</dd><dt>Salary range</dt><dd>${a.sal || 'Not specified'}</dd><dt>Last change</dt><dd>${mdy(last)}</dd></dl>
+  <h3>Move</h3><div class="moves">${moves || '<p>Final status. This application can\u2019t move anymore.</p>'}</div>
+  <h3>Status history</h3><ol class="tl">${tl}</ol>`;
+      }
+      function render() {
+        $('#frame').className = 'frame mode-' + ui.mode;
+        const n = (s) => APPS.filter((a) => a.s === s).length,
+          L = ui.mode === 'loading';
+        const strip = `<ol class="strip" aria-label="Pipeline">${ACTIVE.map(([s, l]) => `<li class="st-${s}"><a href="#row-${s}">${l}<b>${L ? '–' : n(s)}</b></a></li>`).join('')}<li class="closed-step"><a href="#closed">Closed<b>${L ? '–' : n('ACCEPTED') + n('REJECTED') + n('WITHDRAWN')}</b></a></li></ol>`;
+        $('#main').innerHTML =
+          strip +
+          ACTIVE.map(rowHTML).join('') +
+          `<h2 class="closed-h" id="closed">Closed <span>Final statuses. Cards here can't move again.</span></h2><div class="closed-grid">${CLOSED.map((x, i) => rowHTML(x, 6 + i)).join('')}</div>`;
+        const closedN = n('ACCEPTED') + n('REJECTED') + n('WITHDRAWN');
+        $('#summary').textContent = L ? '' : `${APPS.length - closedN} active · ${closedN} closed`;
+        $('#pane').innerHTML = paneHTML();
+        if (ui.mode === 'detail') $('#pane').setAttribute('aria-labelledby', 'p-title');
+        else $('#pane').removeAttribute('aria-labelledby');
+        const d = byId(ui.dragId);
+        $('#kbar').innerHTML =
+          `Moving <b>${d.c}</b> · allowed: ${NEXT[d.s].map((s) => LABEL[s]).join(', ')} · <kbd>↑</kbd><kbd>↓</kbd> choose stage · <kbd>Space</kbd> drop on ${LABEL[ui.over]} · <kbd>Esc</kbd> cancel`;
+        document
+          .querySelectorAll('.mock [data-set]')
+          .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.set === ui.mode)));
+        if (ui.mode === 'drag' || ui.mode === 'error') {
+          const r = document.getElementById('closed');
+          if (r) $('#main').scrollTop = r.offsetTop - 300;
+        } else $('#main').scrollTop = 0;
+      }
+      function setMode(m, opts) {
+        ui.mode = m;
+        Object.assign(ui, opts || {});
+        render();
+        if (m === 'drag') {
+          const d = byId(ui.dragId);
+          $('#live').textContent =
+            `Picked up ${d.c}. Allowed: ${NEXT[d.s].map((s) => LABEL[s]).join(', ')}. Over ${LABEL[ui.over]}.`;
+        }
+        if (m === 'detail' && opts && opts.fromUser) $('#pane').focus();
+        if (m === 'board' && ui.returnFocus) {
+          const c = document.querySelector(`.card[data-id="${ui.returnFocus}"]`);
+          if (c) c.focus();
+          ui.returnFocus = null;
+        }
+      }
+      document.addEventListener('click', (e) => {
+        const mock = e.target.closest('.mock [data-set]');
+        if (mock) {
+          APPS.splice(0, APPS.length, ...JSON.parse(ORIG));
+          Object.assign(ui, DEFAULTS);
+          setMode(mock.dataset.set);
+          return;
+        }
+        const set = e.target.closest('[data-set]');
+        if (set) {
+          setMode(set.dataset.set, { returnFocus: ui.mode === 'detail' ? ui.detailId : null });
+          return;
+        }
+        const card = e.target.closest('.card:not(.lifted)');
+        if (card && ui.mode !== 'drag')
+          setMode('detail', { detailId: card.dataset.id, fromUser: true });
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.target.closest && e.target.closest('.mock')) return;
+        if (e.key === 'Escape' && ui.mode !== 'board') {
+          e.preventDefault();
+          setMode('board', { returnFocus: ui.mode === 'detail' ? ui.detailId : ui.dragId });
+          return;
+        }
+        if (ui.mode === 'drag') {
+          const d = byId(ui.dragId),
+            v = NEXT[d.s];
+          if (['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+            e.preventDefault();
+            const i = v.indexOf(ui.over),
+              f = e.key === 'ArrowRight' || e.key === 'ArrowDown';
+            ui.over = v[(i + (f ? 1 : v.length - 1)) % v.length];
+            setMode('drag');
+          }
+          if (e.key === ' ') {
+            e.preventDefault();
+            const to = ui.over;
+            d.s = to;
+            d.h.push([to, '2025-12-15']);
+            setMode('board', { focusId: d.id, returnFocus: d.id });
+            $('#live').textContent = `Moved ${d.c} to ${LABEL[to]}.`;
+          }
+          return;
+        }
+        const card = e.target.closest && e.target.closest('.card');
+        if (!card || (ui.mode !== 'board' && ui.mode !== 'detail')) return;
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          setMode('detail', { detailId: card.dataset.id, fromUser: true });
+        }
+        if (e.key === ' ') {
+          e.preventDefault();
+          const a = byId(card.dataset.id);
+          if (!NEXT[a.s].length) {
+            $('#live').textContent =
+              `${a.c} is ${LABEL[a.s]}, a final status. It can\u2019t be moved.`;
+            return;
+          }
+          setMode('drag', { dragId: a.id, over: NEXT[a.s][0] });
+        }
+      });
+      $('#narrow').addEventListener('click', (e) => {
+        const on = document.body.classList.toggle('narrow');
+        e.currentTarget.setAttribute('aria-pressed', String(on));
+      });
+      render();
+    </script>
+  </body>
+</html>

@@ -6,32 +6,34 @@ import type {
   NewApplication,
   StatusChange,
 } from './application.js';
+import { type ApplicationView, toApplicationView } from './application-view.js';
 import { ApplicationsRepository } from './repositories/applications.repository.js';
 import { InvalidStatusTransitionError, statusStateOf } from './status/application-status-state.js';
 
-/** Business logic for job applications. Knows nothing about HTTP or Prisma. */
+/**
+ * Business logic for job applications. Knows nothing about HTTP or Prisma.
+ * Every application it returns carries `allowedNext` (see {@link ApplicationView}).
+ */
 @Injectable()
 export class ApplicationsService {
   constructor(private readonly repository: ApplicationsRepository) {}
 
-  create(data: NewApplication): Promise<Application> {
-    return this.repository.create(data);
+  async create(data: NewApplication): Promise<ApplicationView> {
+    return toApplicationView(await this.repository.create(data));
   }
 
-  findAll(): Promise<Application[]> {
-    return this.repository.findAll();
+  async findAll(): Promise<ApplicationView[]> {
+    return (await this.repository.findAll()).map(toApplicationView);
   }
 
-  async findOne(id: string): Promise<Application> {
-    const application = await this.repository.findById(id);
-    if (!application) throw notFound(id);
-    return application;
+  async findOne(id: string): Promise<ApplicationView> {
+    return toApplicationView(await this.findStored(id));
   }
 
-  async update(id: string, changes: ApplicationChanges): Promise<Application> {
+  async update(id: string, changes: ApplicationChanges): Promise<ApplicationView> {
     const application = await this.repository.update(id, changes);
     if (!application) throw notFound(id);
-    return application;
+    return toApplicationView(application);
   }
 
   async remove(id: string): Promise<void> {
@@ -43,8 +45,8 @@ export class ApplicationsService {
    * Moves the application to `status` when the pipeline allows it
    * (State pattern) and records the change in its history.
    */
-  async changeStatus(id: string, status: ApplicationStatus): Promise<Application> {
-    const current = await this.findOne(id);
+  async changeStatus(id: string, status: ApplicationStatus): Promise<ApplicationView> {
+    const current = await this.findStored(id);
     try {
       statusStateOf(current.status).transitionTo(status);
     } catch (error) {
@@ -55,11 +57,11 @@ export class ApplicationsService {
     }
 
     const changed = await this.repository.changeStatus(id, current.status, status);
-    if (changed) return changed;
+    if (changed) return toApplicationView(changed);
 
     // The compare-and-set failed: the application was deleted or another
     // request changed its status after we read it.
-    await this.findOne(id);
+    await this.findStored(id);
     throw new ConflictException(
       `Application ${id} status changed while processing the request; try again`,
     );
@@ -69,6 +71,12 @@ export class ApplicationsService {
     const history = await this.repository.findStatusHistory(id);
     if (!history) throw notFound(id);
     return history;
+  }
+
+  private async findStored(id: string): Promise<Application> {
+    const application = await this.repository.findById(id);
+    if (!application) throw notFound(id);
+    return application;
   }
 }
 

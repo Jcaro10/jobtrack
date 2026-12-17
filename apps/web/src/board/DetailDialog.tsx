@@ -1,12 +1,9 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import type { Application, ApplicationStatus } from '../api/applications';
 import { useStatusHistory } from './queries';
-import { CLOSED_STATUSES, STATUS_LABEL, dateLabel, formatDate } from './statuses';
+import { STATUS_LABEL, dateLabel, formatDate, isFinalStatus } from './statuses';
 
 const FOCUSABLE = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
-
-const isFinal = (status: ApplicationStatus) =>
-  (CLOSED_STATUSES as readonly ApplicationStatus[]).includes(status);
 
 interface DetailDialogProps {
   application: Application;
@@ -94,9 +91,11 @@ export function DetailDialog({ application, onClose, onMove }: DetailDialogProps
                 ))}
             </dl>
             <h3>Move</h3>
-            {isFinal(application.status) ? (
+            {isFinalStatus(application.status) ? (
               <p className="muted">{`${STATUS_LABEL[application.status]} is a final status.`}</p>
             ) : application.allowedNext.length === 0 ? (
+              // A non-final status with no moves is an optimistic move waiting for the API
+              // (see moveApplication in board-state.ts).
               <p className="muted">Saving the move…</p>
             ) : (
               <div className="moves">

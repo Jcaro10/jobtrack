@@ -6,7 +6,8 @@ import './index.css';
 import './board/board.css';
 import App from './App.tsx';
 
-const queryClient = new QueryClient();
+// One retry: show the error (and its "Try again" button) quickly when the API is down.
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

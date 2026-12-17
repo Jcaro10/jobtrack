@@ -213,6 +213,50 @@ describe('Board', () => {
       expect(within(column('Offer')).queryByText('Acme')).not.toBeInTheDocument();
     });
 
+    it('reports a rejected move even when another move was made meanwhile', async () => {
+      const acme = anApplication({ company: 'Acme', status: 'APPLIED' });
+      const globex = anApplication({ company: 'Globex', status: 'APPLIED' });
+      const api = fakeApi([acme, globex]);
+      const message = 'Cannot change status from APPLIED to OFFER. Allowed: SCREENING';
+      api.failNextStatusChange(409, { statusCode: 409, error: 'Conflict', message });
+      const release = api.holdNextStatusChange();
+      const user = userEvent.setup();
+      renderWithQuery(<Board />);
+
+      await user.click(await screen.findByRole('button', { name: /Acme/ }));
+      await user.click(screen.getByRole('button', { name: 'Move to Offer' }));
+      await user.keyboard('{Escape}');
+      await user.click(screen.getByRole('button', { name: /Globex/ }));
+      await user.click(screen.getByRole('button', { name: 'Move to Screening' }));
+      await user.keyboard('{Escape}');
+      release();
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent("Couldn't move Acme");
+      expect(within(alert).getByText(message)).toBeInTheDocument();
+      await waitFor(() => expect(within(column('Applied')).getByText('Acme')).toBeInTheDocument());
+      await waitFor(() =>
+        expect(within(column('Screening')).getByText('Globex')).toBeInTheDocument(),
+      );
+    });
+
+    it('keeps the board when a refresh after a move fails', async () => {
+      const api = fakeApi([anApplication({ company: 'Acme', status: 'APPLIED' })]);
+      const user = userEvent.setup();
+      renderWithQuery(<Board />);
+      await user.click(await screen.findByRole('button', { name: /Acme/ }));
+      api.failNextList(500);
+
+      await user.click(screen.getByRole('button', { name: 'Move to Screening' }));
+      await user.keyboard('{Escape}');
+
+      await waitFor(() =>
+        expect(api.fetch.mock.calls.filter(([url]) => url === '/api/applications')).toHaveLength(2),
+      );
+      expect(screen.queryByText("Couldn't load applications")).not.toBeInTheDocument();
+      expect(within(column('Screening')).getByText('Acme')).toBeInTheDocument();
+    });
+
     it('offers no moves for an application in a final status', async () => {
       fakeApi([anApplication({ company: 'Umbrella', status: 'REJECTED' })]);
       const user = userEvent.setup();

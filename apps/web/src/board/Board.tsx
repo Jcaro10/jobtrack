@@ -44,10 +44,16 @@ function groupByStatus(applications: Application[]): Record<ApplicationStatus, A
 /** Kanban board: one column per active status plus the Closed lane. */
 export function Board() {
   const applications = useApplications();
-  const changeStatus = useChangeStatus();
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [moveError, setMoveError] = useState<MoveError | null>(null);
+  const changeStatus = useChangeStatus((application, error) =>
+    setMoveError({
+      company: application.company,
+      status: application.status,
+      message: error.message,
+    }),
+  );
 
   const sensors = useSensors(
     // A small distance keeps plain clicks working (they open the details).
@@ -69,17 +75,7 @@ export function Board() {
   const move = (application: Application, status: ApplicationStatus) => {
     if (!canDrop(application, status)) return;
     setMoveError(null);
-    changeStatus.mutate(
-      { id: application.id, status },
-      {
-        onError: (error) =>
-          setMoveError({
-            company: application.company,
-            status: application.status,
-            message: error.message,
-          }),
-      },
-    );
+    changeStatus.mutate({ id: application.id, status });
   };
 
   const onDragStart = ({ active }: DragStartEvent) => setDraggedId(String(active.id));
@@ -113,7 +109,9 @@ export function Board() {
     onDragCancel: ({ active }) => `Move cancelled. ${find(active.id)?.company ?? ''} did not move.`,
   };
 
-  if (applications.isError) {
+  // Only a failed first load replaces the board; if a later refresh fails, the
+  // cards already loaded stay on screen.
+  if (applications.isError && !applications.data) {
     return (
       <div className="board-error" role="alert">
         <p className="t">Couldn't load applications</p>

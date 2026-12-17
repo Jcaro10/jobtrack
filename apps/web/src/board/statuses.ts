@@ -17,6 +17,11 @@ export const CLOSED_STATUSES = [
   'WITHDRAWN',
 ] as const satisfies readonly ApplicationStatus[];
 
+/** A final status ends the pipeline: nothing can follow it. */
+export function isFinalStatus(status: ApplicationStatus): boolean {
+  return (CLOSED_STATUSES as readonly ApplicationStatus[]).includes(status);
+}
+
 export const STATUS_LABEL: Record<ApplicationStatus, string> = {
   WISHLIST: 'Wishlist',
   APPLIED: 'Applied',

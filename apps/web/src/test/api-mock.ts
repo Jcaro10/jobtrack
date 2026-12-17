@@ -58,6 +58,10 @@ export interface FakeApi {
   fetch: ReturnType<typeof vi.fn>;
   /** Makes the next status change answer with this status code and body. */
   failNextStatusChange(status: number, body: unknown): void;
+  /** Holds the next status change until the returned function is called. */
+  holdNextStatusChange(): () => void;
+  /** Makes the next GET /applications answer with this status code. */
+  failNextList(status: number): void;
   setHistory(id: string, history: StatusChange[]): void;
 }
 
@@ -69,23 +73,35 @@ export function fakeApi(initial: Application[]): FakeApi {
   let applications = initial.map((application) => ({ ...application }));
   const histories = new Map<string, StatusChange[]>();
   let nextFailure: { status: number; body: unknown } | null = null;
+  let hold: Promise<void> | null = null;
+  let listFailure: number | null = null;
 
   const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? 'GET';
 
-    if (method === 'GET' && url === '/api/applications') return json(200, applications);
+    if (method === 'GET' && url === '/api/applications') {
+      if (listFailure !== null) {
+        const status = listFailure;
+        listFailure = null;
+        return json(status, { statusCode: status, message: 'Server error' });
+      }
+      return json(200, applications);
+    }
 
     const history = url.match(/^\/api\/applications\/([^/]+)\/status-history$/);
     if (method === 'GET' && history) return json(200, histories.get(history[1]) ?? []);
 
     const change = url.match(/^\/api\/applications\/([^/]+)\/status$/);
     if (method === 'PATCH' && change) {
-      if (nextFailure) {
-        const failure = nextFailure;
-        nextFailure = null;
-        return json(failure.status, failure.body);
+      const failure = nextFailure;
+      nextFailure = null;
+      if (hold) {
+        const waiting = hold;
+        hold = null;
+        await waiting;
       }
+      if (failure) return json(failure.status, failure.body);
       const { status } = JSON.parse(String(init?.body)) as { status: ApplicationStatus };
       const updated = applications.find((application) => application.id === change[1]);
       if (!updated) return json(404, { statusCode: 404, message: 'Not found' });
@@ -107,6 +123,16 @@ export function fakeApi(initial: Application[]): FakeApi {
     },
     setHistory(id, history) {
       histories.set(id, history);
+    },
+    holdNextStatusChange() {
+      let release = () => {};
+      hold = new Promise((resolve) => {
+        release = resolve;
+      });
+      return () => release();
+    },
+    failNextList(status) {
+      listFailure = status;
     },
   };
 }

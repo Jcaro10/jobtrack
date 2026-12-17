@@ -28,8 +28,12 @@ interface Move {
  * Changes an application's status with an optimistic update: the card moves at
  * once, goes back if the API rejects the move (for example a 409), and the
  * board is refetched either way so it matches the server.
+ *
+ * `onRejected` runs for every failed move. It is a hook-level callback on purpose:
+ * TanStack Query only calls per-`mutate` callbacks for the latest call, so a
+ * rejection of an earlier move would otherwise go unreported.
  */
-export function useChangeStatus() {
+export function useChangeStatus(onRejected: (application: Application, error: Error) => void) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, status }: Move) => changeStatus(id, status),
@@ -42,13 +46,14 @@ export function useChangeStatus() {
       }
       return { previous };
     },
-    onError: (_error, _move, context) => {
+    onError: (error, _move, context) => {
       // Undo only this card, so other moves still in flight are not reverted too.
       const previous = context?.previous;
       if (!previous) return;
       queryClient.setQueryData<Application[]>(applicationsKey, (list) =>
         list?.map((application) => (application.id === previous.id ? previous : application)),
       );
+      onRejected(previous, error);
     },
     onSettled: (_data, _error, { id }) => {
       void queryClient.invalidateQueries({ queryKey: applicationsKey });

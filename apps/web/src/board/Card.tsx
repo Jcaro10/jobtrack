@@ -1,7 +1,7 @@
 import { useDraggable } from '@dnd-kit/core';
 import type { KeyboardEvent } from 'react';
 import type { Application } from '../api/applications';
-import { dateLabel } from './statuses';
+import { dateLabel, isFinalStatus } from './statuses';
 
 const WORK_MODE: Record<NonNullable<Application['workMode']>, string> = {
   REMOTE: 'Remote',
@@ -16,10 +16,12 @@ interface CardProps {
 
 /** The whole card is the drag handle; Enter (or a click) opens its details. */
 export function Card({ application, onOpen }: CardProps) {
-  const isFinal = application.allowedNext.length === 0;
+  const isFinal = isFinalStatus(application.status);
+  // No moves while final, or while an optimistic move waits for the API.
+  const canMove = application.allowedNext.length > 0;
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: application.id,
-    disabled: isFinal,
+    disabled: !canMove,
   });
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -45,7 +47,9 @@ export function Card({ application, onOpen }: CardProps) {
       <span className="hint" aria-hidden="true">
         {isFinal
           ? 'Final status · Enter for details'
-          : 'Press Space to pick up · Enter for details'}
+          : canMove
+            ? 'Press Space to pick up · Enter for details'
+            : 'Saving the move…'}
       </span>
     </div>
   );

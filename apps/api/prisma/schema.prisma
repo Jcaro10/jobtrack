@@ -69,7 +69,9 @@ model StatusChange {
   fromStatus    ApplicationStatus? @map("from_status")
   toStatus      ApplicationStatus  @map("to_status")
   changedAt     DateTime           @default(now()) @map("changed_at")
+  /// Insertion order. Timestamps can tie, so the history is sorted by this instead.
+  sequence      Int                @default(autoincrement())
 
-  @@index([applicationId, changedAt])
+  @@index([applicationId, sequence])
   @@map("status_changes")
 }

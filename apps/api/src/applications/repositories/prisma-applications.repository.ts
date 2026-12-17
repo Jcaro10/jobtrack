@@ -97,7 +97,8 @@ export class PrismaApplicationsRepository extends ApplicationsRepository {
   async findStatusHistory(id: string): Promise<StatusChange[] | null> {
     const application = await this.prisma.application.findUnique({
       where: { id },
-      select: { statusChanges: { orderBy: { changedAt: 'asc' } } },
+      // `sequence` keeps insertion order even when two changes share a timestamp.
+      select: { statusChanges: { orderBy: { sequence: 'asc' } } },
     });
     return application ? application.statusChanges.map(toStatusChange) : null;
   }

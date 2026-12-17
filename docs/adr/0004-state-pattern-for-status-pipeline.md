@@ -31,7 +31,9 @@ independent from HTTP and Prisma (see ADR 0003).
 - Store the history in a `status_changes` table (`from_status`, `to_status`,
   `changed_at`, cascade-deleted with its application). Creating an application
   records its initial status with `from_status = NULL`; the migration backfills
-  that first entry for existing applications.
+  that first entry for existing applications. The history is listed by an
+  autoincrement `sequence` column, not by `changed_at`, because timestamps can
+  tie.
 - The repository applies a change as a **compare-and-set** inside one
   transaction: it updates the row only `WHERE status = <status read>` and then
   inserts the history entry. If another request changed the status first,

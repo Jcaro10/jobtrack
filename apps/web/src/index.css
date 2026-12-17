@@ -1,15 +1,41 @@
 :root {
-  font-family: system-ui, sans-serif;
-  color: #1f2937;
-  background: #f9fafb;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
 }
 
 body {
   margin: 0;
 }
 
-.app {
-  max-width: 48rem;
-  margin: 4rem auto;
-  padding: 0 1.5rem;
+/* Full-width page: a board needs more room than a reading column. */
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.top {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-5) var(--sp-3);
+}
+
+.top h1 {
+  margin: 0;
+  font-size: var(--fs-xl);
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.top p {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }

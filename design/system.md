@@ -2,9 +2,9 @@
 
 Synced from the only project design source: `apps/web/src/index.css` (read only).
 That file defines a font stack, one text color, one background color and a narrow
-`.app` container. Everything else below the "Proposed starter" heading is **not** a
-project token: it is a minimal starter proposed for the Kanban board (design/kanban)
-and stays pending until the user accepts it.
+`.app` container. Everything below the "Board system" heading was introduced for the
+Kanban board (design/kanban), accepted by the user in Phase 2, and lives as CSS custom
+properties in `apps/web/src/styles/tokens.css`.
 
 ## Colors (project)
 
@@ -32,8 +32,8 @@ No type scale, weights or line-heights are defined in the project.
 | `.app margin`    | `4rem auto` | Centered container           | `apps/web/src/index.css` |
 | `.app padding`   | `0 1.5rem`  | Container gutters            | `apps/web/src/index.css` |
 
-Note: a 48rem (768px) container is too narrow for a 9-status board. The board
-artboards use a full-width layout for the board route (open question for T3).
+Note: a 48rem (768px) container is too narrow for a board, so the app now uses a
+full-width `.page` layout and the `.app` container was removed from `index.css`.
 
 ## Spacing (project)
 
@@ -57,13 +57,13 @@ None defined (apps/web is a bare scaffold).
 
 ---
 
-# Proposed starter (pending user acceptance)
+# Board system (accepted in Phase 2)
 
-Invented for the Kanban artboards. Not project tokens until accepted. Neutrals extend
+Introduced with the Kanban artboards and accepted as project tokens. Neutrals extend
 the gray family the project already uses (`#1f2937`, `#f9fafb`). All text pairs were
 measured for WCAG AA (ratios listed).
 
-## Colors (proposed)
+## Colors
 
 | Token              | Value                                                              | Usage                                                             | Contrast                             |
 | ------------------ | ------------------------------------------------------------------ | ----------------------------------------------------------------- | ------------------------------------ |
@@ -86,7 +86,7 @@ measured for WCAG AA (ratios listed).
 | `--scroll-edge`    | `rgba(17,24,39,.14)`                                               | Horizontal scroll edge shadows (board 01)                         | —                                    |
 | `--hatch`          | `repeating-linear-gradient(135deg,#f3f4f6 0 8px,#f9fafb 8px 16px)` | Invalid drop target background                                    | —                                    |
 
-### Status colors (proposed)
+### Status colors
 
 Each status has a foreground (label text and the column accent line) and a tint
 (badge background). Color is never the only cue: every column and badge carries the
@@ -113,10 +113,10 @@ status name.
 | `--st-withdrawn-fg` | `#4b5563` | Withdrawn (final)        | 6.87 on `#f3f4f6` |
 | `--st-withdrawn-bg` | `#f3f4f6` | Withdrawn tint           | —                 |
 
-## Typography (proposed)
+## Typography
 
 Font family stays the project's `system-ui, sans-serif`. Dates and counts use
-`font-variant-numeric: tabular-nums`. Proposed `--font-mono`:
+`font-variant-numeric: tabular-nums`. `--font-mono`:
 `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace` (system fonts only), used
 only for the verbatim API error message and raw enum values in the history.
 
@@ -131,7 +131,7 @@ only for the verbatim API error message and raw enum values in the history.
 Weights: 400 regular, 600 emphasis. Column headings 13px/600 with the status name in
 sentence case ("Technical interview"), never the raw enum.
 
-## Spacing (proposed)
+## Spacing
 
 | Token    | Value  | Usage                           |
 | -------- | ------ | ------------------------------- |
@@ -142,7 +142,7 @@ sentence case ("Technical interview"), never the raw enum.
 | `--sp-5` | `24px` | Page gutters, drawer padding    |
 | `--sp-6` | `32px` | Large section gaps              |
 
-## Radius (proposed)
+## Radius
 
 | Token      | Value   | Usage                  |
 | ---------- | ------- | ---------------------- |
@@ -151,7 +151,7 @@ sentence case ("Technical interview"), never the raw enum.
 | `--r-lg`   | `12px`  | Columns, drawer, lanes |
 | `--r-pill` | `999px` | Count pills            |
 
-## Shadows (proposed)
+## Shadows
 
 | Token          | Value                                                               | Usage              |
 | -------------- | ------------------------------------------------------------------- | ------------------ |
@@ -159,7 +159,7 @@ sentence case ("Technical interview"), never the raw enum.
 | `--sh-lift`    | `0 12px 24px -4px rgba(17,24,39,.22), 0 4px 8px rgba(17,24,39,.08)` | Card being dragged |
 | `--sh-overlay` | `0 20px 40px -8px rgba(17,24,39,.25)`                               | Drawer, toast      |
 
-## Motion (proposed)
+## Motion
 
 | Token        | Value                    | Usage                                  |
 | ------------ | ------------------------ | -------------------------------------- |
@@ -174,7 +174,7 @@ and toast appear in place without travel, the dragged card loses its tilt, and t
 skeleton shimmer stops (static gray blocks). State changes stay visible through
 outline, fill and text, never through motion alone.
 
-## Components (proposed)
+## Components
 
 - **Card** — white, `--r-md`, `--sh-card`, 12px padding. Company 14/600, position
   13 `--text-muted`, meta 12 `--text-muted`, date 12 `--text-subtle`. Whole card is the

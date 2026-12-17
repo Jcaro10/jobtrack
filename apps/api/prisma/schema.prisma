@@ -13,7 +13,7 @@ datasource db {
 }
 
 /// Where an application is in the hiring pipeline.
-/// Allowed transitions between statuses arrive in Phase 2 (State pattern).
+/// Allowed transitions live in src/applications/status (State pattern), not in the database.
 enum ApplicationStatus {
   WISHLIST
   APPLIED
@@ -41,21 +41,37 @@ enum ApplicationSource {
 }
 
 model Application {
-  id           String             @id @default(uuid()) @db.Uuid
-  company      String
-  position     String
-  status       ApplicationStatus
-  appliedAt    DateTime           @map("applied_at") @db.Date
-  jobUrl       String?            @map("job_url")
-  location     String?
-  workMode     WorkMode?          @map("work_mode")
-  salaryRange  String?            @map("salary_range")
-  notes        String?
-  contactName  String?            @map("contact_name")
-  contactEmail String?            @map("contact_email")
-  source       ApplicationSource?
-  createdAt    DateTime           @default(now()) @map("created_at")
-  updatedAt    DateTime           @updatedAt @map("updated_at")
+  id            String             @id @default(uuid()) @db.Uuid
+  company       String
+  position      String
+  status        ApplicationStatus
+  appliedAt     DateTime           @map("applied_at") @db.Date
+  jobUrl        String?            @map("job_url")
+  location      String?
+  workMode      WorkMode?          @map("work_mode")
+  salaryRange   String?            @map("salary_range")
+  notes         String?
+  contactName   String?            @map("contact_name")
+  contactEmail  String?            @map("contact_email")
+  source        ApplicationSource?
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @updatedAt @map("updated_at")
+  statusChanges StatusChange[]
 
   @@map("applications")
+}
+
+/// History of status changes. The first entry of each application has no `fromStatus`.
+model StatusChange {
+  id            String             @id @default(uuid()) @db.Uuid
+  applicationId String             @map("application_id") @db.Uuid
+  application   Application        @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  fromStatus    ApplicationStatus? @map("from_status")
+  toStatus      ApplicationStatus  @map("to_status")
+  changedAt     DateTime           @default(now()) @map("changed_at")
+  /// Insertion order. Timestamps can tie, so the history is sorted by this instead.
+  sequence      Int                @default(autoincrement())
+
+  @@index([applicationId, sequence])
+  @@map("status_changes")
 }

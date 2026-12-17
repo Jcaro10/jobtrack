@@ -55,6 +55,19 @@ type OptionalFields =
 export type NewApplication = Pick<Application, 'company' | 'position' | 'status' | 'appliedAt'> &
   Partial<Pick<Application, OptionalFields>>;
 
-/** Fields to change; `null` clears an optional field, omitted fields stay as they are. */
-export type ApplicationChanges = Partial<Omit<NewApplication, OptionalFields>> &
+/**
+ * Fields to change; `null` clears an optional field, omitted fields stay as they are.
+ * The status is not here: it only changes through the status pipeline.
+ */
+export type ApplicationChanges = Partial<Omit<NewApplication, OptionalFields | 'status'>> &
   Partial<Pick<Application, OptionalFields>>;
+
+/** One entry of the status history of an application. */
+export interface StatusChange {
+  id: string;
+  applicationId: string;
+  /** `null` for the initial status recorded when the application is created. */
+  from: ApplicationStatus | null;
+  to: ApplicationStatus;
+  changedAt: Date;
+}

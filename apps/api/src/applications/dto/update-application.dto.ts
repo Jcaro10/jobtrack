@@ -1,14 +1,5 @@
 import { OmitType, PartialType } from '@nestjs/mapped-types';
-import {
-  IsIn,
-  IsISO8601,
-  IsNotEmpty,
-  IsString,
-  Matches,
-  MaxLength,
-  ValidateIf,
-} from 'class-validator';
-import { APPLICATION_STATUSES, type ApplicationStatus } from '../application.js';
+import { IsISO8601, IsNotEmpty, IsString, Matches, MaxLength, ValidateIf } from 'class-validator';
 import { CreateApplicationDto } from './create-application.dto.js';
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
@@ -20,7 +11,8 @@ const IfPresent = () => ValidateIf((_object, value) => value !== undefined);
 /**
  * Body accepted by `PATCH /applications/:id`. Every field is optional.
  * Optional fields can be cleared with `null`; required ones (company,
- * position, status, appliedAt) can be changed but never cleared.
+ * position, appliedAt) can be changed but never cleared. The status is not
+ * accepted here: it changes only through `PATCH /applications/:id/status`.
  */
 export class UpdateApplicationDto extends PartialType(
   OmitType(CreateApplicationDto, REQUIRED_FIELDS),
@@ -36,10 +28,6 @@ export class UpdateApplicationDto extends PartialType(
   @IsNotEmpty()
   @MaxLength(200)
   position?: string;
-
-  @IfPresent()
-  @IsIn(APPLICATION_STATUSES)
-  status?: ApplicationStatus;
 
   @IfPresent()
   @Matches(DATE_ONLY, { message: 'appliedAt must be a date in YYYY-MM-DD format' })

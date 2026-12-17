@@ -10,8 +10,9 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import type { Application } from './application.js';
+import type { Application, StatusChange } from './application.js';
 import { ApplicationsService } from './applications.service.js';
+import { ChangeStatusDto } from './dto/change-status.dto.js';
 import { CreateApplicationDto } from './dto/create-application.dto.js';
 import { UpdateApplicationDto } from './dto/update-application.dto.js';
 
@@ -41,6 +42,19 @@ export class ApplicationsController {
     @Body() body: UpdateApplicationDto,
   ): Promise<Application> {
     return this.applications.update(id, body);
+  }
+
+  @Patch(':id/status')
+  changeStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ChangeStatusDto,
+  ): Promise<Application> {
+    return this.applications.changeStatus(id, body.status);
+  }
+
+  @Get(':id/status-history')
+  statusHistory(@Param('id', ParseUUIDPipe) id: string): Promise<StatusChange[]> {
+    return this.applications.statusHistory(id);
   }
 
   @Delete(':id')

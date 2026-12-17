@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ApplicationsService } from './applications.service.js';
 import { InMemoryApplicationsRepository } from './repositories/in-memory-applications.repository.js';
 import type { NewApplication } from './application.js';
@@ -71,12 +71,16 @@ describe('ApplicationsService', () => {
   it('updates only the given fields and refreshes updatedAt', async () => {
     const created = await service.create(newApplication({ notes: 'Sent CV' }));
 
-    const updated = await service.update(created.id, { status: 'SCREENING', location: 'Bogotá' });
+    const updated = await service.update(created.id, {
+      position: 'Backend Dev',
+      location: 'Bogotá',
+    });
 
     expect(updated).toMatchObject({
       id: created.id,
       company: 'Acme',
-      status: 'SCREENING',
+      position: 'Backend Dev',
+      status: 'APPLIED',
       location: 'Bogotá',
       notes: 'Sent CV',
       createdAt: created.createdAt,
@@ -93,7 +97,7 @@ describe('ApplicationsService', () => {
   });
 
   it('throws NotFoundException when updating an unknown id and stores nothing', async () => {
-    await expect(service.update(MISSING_ID, { status: 'OFFER' })).rejects.toThrow(
+    await expect(service.update(MISSING_ID, { notes: 'Call back' })).rejects.toThrow(
       NotFoundException,
     );
     await expect(service.findAll()).resolves.toEqual([]);
@@ -112,5 +116,98 @@ describe('ApplicationsService', () => {
 
     await expect(service.remove(MISSING_ID)).rejects.toThrow(NotFoundException);
     await expect(service.findAll()).resolves.toEqual([kept]);
+  });
+
+  describe('status pipeline', () => {
+    it('records the initial status in the history when an application is created', async () => {
+      const created = await service.create(newApplication({ status: 'WISHLIST' }));
+
+      const history = await service.statusHistory(created.id);
+
+      expect(history).toEqual([
+        {
+          id: expect.any(String),
+          applicationId: created.id,
+          from: null,
+          to: 'WISHLIST',
+          changedAt: expect.any(Date),
+        },
+      ]);
+    });
+
+    it('changes to an allowed status, refreshes updatedAt and appends the change', async () => {
+      const created = await service.create(newApplication({ status: 'APPLIED' }));
+
+      const changed = await service.changeStatus(created.id, 'SCREENING');
+
+      expect(changed).toMatchObject({ id: created.id, status: 'SCREENING', company: 'Acme' });
+      expect(changed.updatedAt.getTime()).toBeGreaterThanOrEqual(created.updatedAt.getTime());
+      await expect(service.findOne(created.id)).resolves.toEqual(changed);
+      const history = await service.statusHistory(created.id);
+      expect(history.map(({ from, to }) => ({ from, to }))).toEqual([
+        { from: null, to: 'APPLIED' },
+        { from: 'APPLIED', to: 'SCREENING' },
+      ]);
+    });
+
+    it('rejects a transition the pipeline does not allow and changes nothing', async () => {
+      const created = await service.create(newApplication({ status: 'OFFER' }));
+
+      await expect(service.changeStatus(created.id, 'WISHLIST')).rejects.toThrow(
+        new ConflictException(
+          'Cannot change status from OFFER to WISHLIST. Allowed: ACCEPTED, REJECTED, WITHDRAWN',
+        ),
+      );
+      await expect(service.findOne(created.id)).resolves.toEqual(created);
+      await expect(service.statusHistory(created.id)).resolves.toHaveLength(1);
+    });
+
+    it('rejects any change from a final status', async () => {
+      const created = await service.create(newApplication({ status: 'REJECTED' }));
+
+      await expect(service.changeStatus(created.id, 'OFFER')).rejects.toThrow(
+        new ConflictException(
+          'Cannot change status from REJECTED to OFFER. REJECTED is a final status',
+        ),
+      );
+      await expect(service.findOne(created.id)).resolves.toEqual(created);
+    });
+
+    it('rejects a change when another request changed the status first', async () => {
+      const created = await service.create(newApplication({ status: 'APPLIED' }));
+      // Simulate a request that read the application before a concurrent change.
+      vi.spyOn(repository, 'findById').mockResolvedValueOnce({ ...created });
+      await service.changeStatus(created.id, 'REJECTED');
+      vi.spyOn(repository, 'findById').mockResolvedValueOnce({ ...created });
+
+      await expect(service.changeStatus(created.id, 'SCREENING')).rejects.toThrow(
+        new ConflictException(
+          `Application ${created.id} status changed while processing the request; try again`,
+        ),
+      );
+      await expect(service.findOne(created.id)).resolves.toMatchObject({ status: 'REJECTED' });
+      await expect(service.statusHistory(created.id)).resolves.toHaveLength(2);
+    });
+
+    it('throws NotFoundException when changing the status of an unknown id', async () => {
+      await expect(service.changeStatus(MISSING_ID, 'OFFER')).rejects.toThrow(
+        new NotFoundException(`Application ${MISSING_ID} not found`),
+      );
+      await expect(service.findAll()).resolves.toEqual([]);
+    });
+
+    it('throws NotFoundException for the history of an unknown id', async () => {
+      await expect(service.statusHistory(MISSING_ID)).rejects.toThrow(
+        new NotFoundException(`Application ${MISSING_ID} not found`),
+      );
+    });
+
+    it('removes the history together with its application', async () => {
+      const created = await service.create(newApplication());
+
+      await service.remove(created.id);
+
+      await expect(service.statusHistory(created.id)).rejects.toThrow(NotFoundException);
+    });
   });
 });

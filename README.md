@@ -69,12 +69,19 @@ the `/api` prefix), so the browser sees a single origin and the API needs no COR
 setup. If port 3000 is taken, run the API elsewhere and point the proxy at it:
 
 ```bash
+# bash / zsh
 PORT=3001 npm run dev:api
 API_PROXY_TARGET=http://localhost:3001 npm run dev:web
 ```
 
-On the board you can drag a card (or pick it up with Space and move it with the
-arrow keys) to another column; only the statuses in its `allowedNext` accept the
+```powershell
+# PowerShell (one terminal each)
+$env:PORT = '3001'; npm run dev:api
+$env:API_PROXY_TARGET = 'http://localhost:3001'; npm run dev:web
+```
+
+On the board you can drag a card (press and hold on touch screens, or pick it up
+with Space and move it with the arrow keys) to another column; only the statuses in its `allowedNext` accept the
 drop. Click a card, or press Enter, for its details, status history and "Move to"
 buttons. If the API rejects a move, the card goes back and the API's message is
 shown above the board.

@@ -29,16 +29,15 @@ describe('dropState', () => {
 });
 
 describe('moveApplication', () => {
-  it('returns a new list with only that application moved and no moves until the API answers', () => {
+  it('moves only that application, with no moves until the API answers, leaving the input as it was', () => {
     const acme = anApplication({ company: 'Acme', status: 'APPLIED' });
     const globex = anApplication({ company: 'Globex', status: 'OFFER' });
     const before = [acme, globex];
+    const snapshot = structuredClone(before);
 
     const after = moveApplication(before, acme.id, 'SCREENING');
 
     expect(after).toEqual([{ ...acme, status: 'SCREENING', allowedNext: [] }, globex]);
-    expect(before[0]).toBe(acme);
-    expect(acme.status).toBe('APPLIED');
-    expect(after[1]).toBe(globex);
+    expect(before).toEqual(snapshot);
   });
 });

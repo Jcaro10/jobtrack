@@ -26,9 +26,41 @@ describe('Board', () => {
     const applied = column('Applied');
     expect(within(applied).getByText('Acme')).toBeInTheDocument();
     expect(within(applied).getByText('Globex')).toBeInTheDocument();
-    expect(within(applied).getByText('2', { selector: '.count' })).toBeInTheDocument();
+    expect(applied).toHaveAccessibleName('Applied 2');
     expect(within(column('Screening')).getByText('Initech')).toBeInTheDocument();
     expect(within(column('Closed')).getByText('Rejected · 1')).toBeInTheDocument();
+  });
+
+  it('shows the six active columns in pipeline order, then the Closed lane', async () => {
+    fakeApi([]);
+
+    renderWithQuery(<Board />);
+
+    await screen.findByText('No offers yet.');
+    expect(
+      screen.getAllByRole('region').map((region) => region.getAttribute('aria-labelledby')),
+    ).toEqual([
+      'col-WISHLIST',
+      'col-APPLIED',
+      'col-SCREENING',
+      'col-TECHNICAL_INTERVIEW',
+      'col-FINAL_INTERVIEW',
+      'col-OFFER',
+      'closed-h',
+    ]);
+  });
+
+  it('sends no request when a keyboard drag ends without a new column', async () => {
+    const api = fakeApi([anApplication({ company: 'Acme', status: 'APPLIED' })]);
+    const user = userEvent.setup();
+    renderWithQuery(<Board />);
+    (await screen.findByRole('button', { name: /Acme/ })).focus();
+
+    await user.keyboard(' {ArrowRight} ');
+
+    const patches = api.fetch.mock.calls.filter(([, init]) => init?.method === 'PATCH');
+    expect(patches).toHaveLength(0);
+    expect(within(column('Applied')).getByText('Acme')).toBeInTheDocument();
   });
 
   it('shows a loading state while the applications load', () => {
@@ -103,6 +135,30 @@ describe('Board', () => {
         'Created as AppliedDec 1, 2026',
         'Applied → ScreeningDec 5, 2026',
       ]);
+    });
+
+    it('opens with Enter on a focused card and stays open', async () => {
+      fakeApi([anApplication({ company: 'Acme', status: 'APPLIED' })]);
+      const user = userEvent.setup();
+      renderWithQuery(<Board />);
+      (await screen.findByRole('button', { name: /Acme/ })).focus();
+
+      await user.keyboard('{Enter}');
+
+      expect(screen.getByRole('dialog', { name: 'Acme' })).toBeInTheDocument();
+    });
+
+    it('keeps keyboard focus inside the dialog', async () => {
+      fakeApi([anApplication({ company: 'Acme', status: 'OFFER' })]);
+      const user = userEvent.setup();
+      renderWithQuery(<Board />);
+      await user.click(await screen.findByRole('button', { name: /Acme/ }));
+      const dialog = screen.getByRole('dialog', { name: 'Acme' });
+
+      for (let press = 0; press < 6; press++) await user.tab();
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+      await user.tab({ shift: true });
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
     });
 
     it('closes with Escape and returns focus to the card', async () => {

@@ -1,8 +1,9 @@
 # JobTrack design system
 
-Synced from the only project design source: `apps/web/src/index.css` (read only).
-That file defines a font stack, one text color, one background color and a narrow
-`.app` container. Everything below the "Board system" heading was introduced for the
+First synced from the only project design source at the time, `apps/web/src/index.css`,
+which defined a font stack, one text color, one background color and a narrow `.app`
+container (the "(project)" sections record those original values; `.app` has since been
+replaced). Everything below the "Board system" heading was introduced for the
 Kanban board (design/kanban), accepted by the user in Phase 2, and lives as CSS custom
 properties in `apps/web/src/styles/tokens.css`.
 
@@ -21,16 +22,16 @@ Contrast: `#1f2937` on `#f9fafb` = 14.05:1.
 | ------------------- | ----------------------- | -------- | ------------------------ |
 | `:root font-family` | `system-ui, sans-serif` | All text | `apps/web/src/index.css` |
 
-No type scale, weights or line-heights are defined in the project.
+The original stylesheet defined no type scale; the board system below adds one.
 
 ## Layout (project)
 
-| Token            | Value       | Usage                        | Source                   |
-| ---------------- | ----------- | ---------------------------- | ------------------------ |
-| `body margin`    | `0`         | Reset                        | `apps/web/src/index.css` |
-| `.app max-width` | `48rem`     | Single-column page container | `apps/web/src/index.css` |
-| `.app margin`    | `4rem auto` | Centered container           | `apps/web/src/index.css` |
-| `.app padding`   | `0 1.5rem`  | Container gutters            | `apps/web/src/index.css` |
+| Token            | Value       | Usage                                  | Source                   |
+| ---------------- | ----------- | -------------------------------------- | ------------------------ |
+| `body margin`    | `0`         | Reset                                  | `apps/web/src/index.css` |
+| `.app max-width` | `48rem`     | Single-column page container (removed) | original `index.css`     |
+| `.app margin`    | `4rem auto` | Centered container (removed)           | original `index.css`     |
+| `.app padding`   | `0 1.5rem`  | Container gutters (removed)            | original `index.css`     |
 
 Note: a 48rem (768px) container is too narrow for a board, so the app now uses a
 full-width `.page` layout and the `.app` container was removed from `index.css`.

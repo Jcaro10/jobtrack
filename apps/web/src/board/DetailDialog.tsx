@@ -1,7 +1,12 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import type { Application, ApplicationStatus } from '../api/applications';
 import { useStatusHistory } from './queries';
-import { STATUS_LABEL, dateLabel, formatDate } from './statuses';
+import { CLOSED_STATUSES, STATUS_LABEL, dateLabel, formatDate } from './statuses';
+
+const FOCUSABLE = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+
+const isFinal = (status: ApplicationStatus) =>
+  (CLOSED_STATUSES as readonly ApplicationStatus[]).includes(status);
 
 interface DetailDialogProps {
   application: Application;
@@ -26,6 +31,20 @@ export function DetailDialog({ application, onClose, onMove }: DetailDialogProps
     if (event.key === 'Escape') {
       event.stopPropagation();
       onClose();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    // Modal dialog: Tab and Shift+Tab cycle inside it instead of reaching the board.
+    const focusable = [...event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (!first || !last) return;
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
     }
   };
 
@@ -75,8 +94,10 @@ export function DetailDialog({ application, onClose, onMove }: DetailDialogProps
                 ))}
             </dl>
             <h3>Move</h3>
-            {application.allowedNext.length === 0 ? (
+            {isFinal(application.status) ? (
               <p className="muted">{`${STATUS_LABEL[application.status]} is a final status.`}</p>
+            ) : application.allowedNext.length === 0 ? (
+              <p className="muted">Saving the move…</p>
             ) : (
               <div className="moves">
                 {application.allowedNext.map((status) => (

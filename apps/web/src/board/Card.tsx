@@ -24,7 +24,11 @@ export function Card({ application, onOpen }: CardProps) {
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     listeners?.onKeyDown?.(event);
-    if (event.key === 'Enter' && !event.defaultPrevented) onOpen(application.id);
+    if (event.key === 'Enter' && !event.defaultPrevented) {
+      // Without this, the same Enter would also press the dialog's focused Close button.
+      event.preventDefault();
+      onOpen(application.id);
+    }
   };
 
   return (

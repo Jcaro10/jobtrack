@@ -35,14 +35,20 @@ export function useChangeStatus() {
     mutationFn: ({ id, status }: Move) => changeStatus(id, status),
     onMutate: async ({ id, status }: Move) => {
       await queryClient.cancelQueries({ queryKey: applicationsKey });
-      const previous = queryClient.getQueryData<Application[]>(applicationsKey);
-      if (previous) {
-        queryClient.setQueryData(applicationsKey, moveApplication(previous, id, status));
+      const current = queryClient.getQueryData<Application[]>(applicationsKey);
+      const previous = current?.find((application) => application.id === id);
+      if (current) {
+        queryClient.setQueryData(applicationsKey, moveApplication(current, id, status));
       }
       return { previous };
     },
     onError: (_error, _move, context) => {
-      if (context?.previous) queryClient.setQueryData(applicationsKey, context.previous);
+      // Undo only this card, so other moves still in flight are not reverted too.
+      const previous = context?.previous;
+      if (!previous) return;
+      queryClient.setQueryData<Application[]>(applicationsKey, (list) =>
+        list?.map((application) => (application.id === previous.id ? previous : application)),
+      );
     },
     onSettled: (_data, _error, { id }) => {
       void queryClient.invalidateQueries({ queryKey: applicationsKey });

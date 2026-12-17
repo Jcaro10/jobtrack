@@ -107,18 +107,21 @@ versions may block install scripts; if the build or tests cannot find
 
 The end-to-end tests (`npm run test:e2e`) use `TEST_DATABASE_URL`, apply the
 migrations before running (`apps/api/test/global-setup.ts`) and wipe the
-`applications` table between tests, so your development data is never touched.
+`applications` table (and, by cascade, the status history) between tests, so your
+development data is never touched.
 CI starts its own PostgreSQL service for them.
 
 ## API
 
-| Method   | Path                | Success                              |
-| -------- | ------------------- | ------------------------------------ |
-| `POST`   | `/applications`     | `201` with the new application       |
-| `GET`    | `/applications`     | `200` with all, latest applied first |
-| `GET`    | `/applications/:id` | `200` with one application           |
-| `PATCH`  | `/applications/:id` | `200` with the updated application   |
-| `DELETE` | `/applications/:id` | `204` with no body                   |
+| Method   | Path                               | Success                                      |
+| -------- | ---------------------------------- | -------------------------------------------- |
+| `POST`   | `/applications`                    | `201` with the new application               |
+| `GET`    | `/applications`                    | `200` with all, latest applied first         |
+| `GET`    | `/applications/:id`                | `200` with one application                   |
+| `PATCH`  | `/applications/:id`                | `200` with the updated application           |
+| `PATCH`  | `/applications/:id/status`         | `200` with the application in its new status |
+| `GET`    | `/applications/:id/status-history` | `200` with its status changes, oldest first  |
+| `DELETE` | `/applications/:id`                | `204` with no body                           |
 
 An application has:
 
@@ -129,13 +132,33 @@ An application has:
 - **Set by the API:** `id` (UUID), `createdAt`, `updatedAt`.
 
 `status` is one of `WISHLIST`, `APPLIED`, `SCREENING`, `TECHNICAL_INTERVIEW`,
-`FINAL_INTERVIEW`, `OFFER`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`. Any status can
-be set for now; allowed transitions arrive in Phase 2.
+`FINAL_INTERVIEW`, `OFFER`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`. It is set on
+creation and then changes only through `PATCH /applications/:id/status`
+(body `{"status":"SCREENING"}`), which follows the pipeline
+([ADR 0004](docs/adr/0004-state-pattern-for-status-pipeline.md)):
+
+| From                                | Can move to                                                                             |
+| ----------------------------------- | --------------------------------------------------------------------------------------- |
+| `WISHLIST`                          | `APPLIED`, `WITHDRAWN`                                                                  |
+| `APPLIED`                           | `SCREENING`, `TECHNICAL_INTERVIEW`, `FINAL_INTERVIEW`, `OFFER`, `REJECTED`, `WITHDRAWN` |
+| `SCREENING`                         | `TECHNICAL_INTERVIEW`, `FINAL_INTERVIEW`, `OFFER`, `REJECTED`, `WITHDRAWN`              |
+| `TECHNICAL_INTERVIEW`               | `FINAL_INTERVIEW`, `OFFER`, `REJECTED`, `WITHDRAWN`                                     |
+| `FINAL_INTERVIEW`                   | `OFFER`, `REJECTED`, `WITHDRAWN`                                                        |
+| `OFFER`                             | `ACCEPTED`, `REJECTED`, `WITHDRAWN`                                                     |
+| `ACCEPTED`, `REJECTED`, `WITHDRAWN` | nothing (final statuses)                                                                |
+
+Every change, including the initial status (`from: null`), is recorded with
+`id`, `applicationId`, `from`, `to` and `changedAt`, and listed by
+`GET /applications/:id/status-history`. Deleting an application deletes its
+history.
 
 Errors: invalid input or unknown properties return `400` and store nothing; an
-`:id` that is not a UUID returns `400`; an unknown id returns `404`. In `PATCH`,
-omitted fields stay as they are and `null` clears an optional field; the
-required fields can be changed but not set to `null`.
+`:id` that is not a UUID returns `400`; an unknown id returns `404`. A status
+change the pipeline does not allow (including to the same status), or one that
+raced with another change, returns `409 Conflict` and changes nothing. In
+`PATCH /applications/:id`, omitted fields stay as they are and `null` clears an
+optional field; the required fields can be changed but not set to `null`, and
+sending `status` returns `400`.
 
 ```bash
 curl -X POST http://localhost:3000/applications \
@@ -161,8 +184,8 @@ Run from the repository root:
 ## Roadmap
 
 - [x] **Phase 0 — Foundations:** monorepo, linting, formatting, Conventional Commits, CI
-- [ ] **Phase 1 — Applications CRUD:** _(in progress)_ company, role, link, date, notes (PostgreSQL + Prisma, REST API, validation, Repository pattern)
-- [ ] **Phase 2 — Pipeline:** Applied → Interview → Offer / Rejected (State pattern, Kanban board)
+- [x] **Phase 1 — Applications CRUD:** company, role, link, date, notes (PostgreSQL + Prisma, REST API, validation, Repository pattern)
+- [ ] **Phase 2 — Pipeline:** _(in progress)_ Applied → Interview → Offer / Rejected (State pattern and status history in the API done; Kanban board pending)
 - [ ] **Phase 3 — Users:** sign up, log in, private data (JWT, guards, password hashing)
 - [ ] **Phase 4 — Reminders:** follow-up notifications (scheduled jobs, domain events)
 - [ ] **Phase 5 — Insights:** response rate, time per stage (aggregations, charts, caching)

@@ -220,6 +220,165 @@ describe('Applications (e2e)', () => {
     });
   });
 
+  describe('PATCH /applications/:id/status', () => {
+    const changeStatus = (id: string, status: unknown) =>
+      http().patch(`/applications/${id}/status`).send({ status });
+
+    it('moves the application to an allowed status and records the change', async () => {
+      const created = await http().post('/applications').send(complete).expect(201);
+
+      const response = await changeStatus(created.body.id, 'TECHNICAL_INTERVIEW').expect(200);
+
+      expect(response.body).toEqual({
+        ...created.body,
+        status: 'TECHNICAL_INTERVIEW',
+        updatedAt: response.body.updatedAt,
+      });
+      const stored = await http().get(`/applications/${created.body.id}`).expect(200);
+      expect(stored.body).toEqual(response.body);
+      const history = await http()
+        .get(`/applications/${created.body.id}/status-history`)
+        .expect(200);
+      expect(
+        history.body.map(({ from, to }: { from: string; to: string }) => ({ from, to })),
+      ).toEqual([
+        { from: null, to: complete.status },
+        { from: complete.status, to: 'TECHNICAL_INTERVIEW' },
+      ]);
+    });
+
+    it('walks the whole pipeline to a final status', async () => {
+      const created = await http()
+        .post('/applications')
+        .send({ ...minimal, status: 'WISHLIST' })
+        .expect(201);
+
+      for (const status of ['APPLIED', 'SCREENING', 'FINAL_INTERVIEW', 'OFFER', 'ACCEPTED']) {
+        await changeStatus(created.body.id, status).expect(200);
+      }
+
+      await changeStatus(created.body.id, 'WITHDRAWN').expect(409);
+      const history = await http()
+        .get(`/applications/${created.body.id}/status-history`)
+        .expect(200);
+      expect(history.body.map(({ to }: { to: string }) => to)).toEqual([
+        'WISHLIST',
+        'APPLIED',
+        'SCREENING',
+        'FINAL_INTERVIEW',
+        'OFFER',
+        'ACCEPTED',
+      ]);
+    });
+
+    it.each([
+      [
+        'OFFER',
+        'WISHLIST',
+        'Cannot change status from OFFER to WISHLIST. Allowed: ACCEPTED, REJECTED, WITHDRAWN',
+      ],
+      [
+        'REJECTED',
+        'OFFER',
+        'Cannot change status from REJECTED to OFFER. REJECTED is a final status',
+      ],
+      [
+        'APPLIED',
+        'APPLIED',
+        'Cannot change status from APPLIED to APPLIED. Allowed: SCREENING, TECHNICAL_INTERVIEW, FINAL_INTERVIEW, OFFER, REJECTED, WITHDRAWN',
+      ],
+    ])('returns 409 for %s → %s and changes nothing', async (from, to, message) => {
+      const created = await http()
+        .post('/applications')
+        .send({ ...minimal, status: from })
+        .expect(201);
+
+      const response = await changeStatus(created.body.id, to).expect(409);
+
+      expect(response.body).toEqual({ statusCode: 409, error: 'Conflict', message });
+      const stored = await http().get(`/applications/${created.body.id}`).expect(200);
+      expect(stored.body).toEqual(created.body);
+      const history = await http()
+        .get(`/applications/${created.body.id}/status-history`)
+        .expect(200);
+      expect(history.body).toHaveLength(1);
+    });
+
+    it.each([
+      ['status is unknown', { status: 'HIRED' }],
+      ['status is missing', {}],
+      ['another property is sent', { status: 'SCREENING', notes: 'x' }],
+    ])('returns 400 and changes nothing when %s', async (_case, body) => {
+      const created = await http().post('/applications').send(complete).expect(201);
+
+      await http().patch(`/applications/${created.body.id}/status`).send(body).expect(400);
+
+      const stored = await http().get(`/applications/${created.body.id}`).expect(200);
+      expect(stored.body).toEqual(created.body);
+    });
+
+    it('returns 404 for an unknown id and stores nothing', async () => {
+      const response = await changeStatus(MISSING_ID, 'OFFER').expect(404);
+
+      expect(response.body.message).toBe(`Application ${MISSING_ID} not found`);
+      expect(await count()).toBe(0);
+    });
+
+    it('returns 400 when the id is not a UUID', async () => {
+      await changeStatus('not-a-uuid', 'OFFER').expect(400);
+    });
+
+    it('lets only one of two concurrent changes from the same status win', async () => {
+      const created = await http().post('/applications').send(complete).expect(201);
+
+      const responses = await Promise.all([
+        changeStatus(created.body.id, 'REJECTED'),
+        changeStatus(created.body.id, 'WITHDRAWN'),
+      ]);
+
+      expect(responses.map((response) => response.status).sort((a, b) => a - b)).toEqual([
+        200, 409,
+      ]);
+      const history = await http()
+        .get(`/applications/${created.body.id}/status-history`)
+        .expect(200);
+      expect(history.body).toHaveLength(2);
+    });
+  });
+
+  describe('GET /applications/:id/status-history', () => {
+    it('returns the initial status of a new application', async () => {
+      const created = await http().post('/applications').send(complete).expect(201);
+
+      const response = await http()
+        .get(`/applications/${created.body.id}/status-history`)
+        .expect(200);
+
+      expect(response.body).toEqual([
+        {
+          id: expect.any(String),
+          applicationId: created.body.id,
+          from: null,
+          to: complete.status,
+          changedAt: expect.any(String),
+        },
+      ]);
+    });
+
+    it('returns 404 for an unknown id', async () => {
+      const response = await http().get(`/applications/${MISSING_ID}/status-history`).expect(404);
+
+      expect(response.body.message).toBe(`Application ${MISSING_ID} not found`);
+    });
+
+    it('returns 404 after the application is deleted', async () => {
+      const created = await http().post('/applications').send(complete).expect(201);
+      await http().delete(`/applications/${created.body.id}`).expect(204);
+
+      await http().get(`/applications/${created.body.id}/status-history`).expect(404);
+    });
+  });
+
   describe('DELETE /applications/:id', () => {
     it('deletes the application and returns 204', async () => {
       const created = await http().post('/applications').send(minimal).expect(201);

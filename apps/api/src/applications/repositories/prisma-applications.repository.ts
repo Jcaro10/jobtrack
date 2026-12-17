@@ -1,7 +1,17 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, type Application as ApplicationRow } from '../../generated/prisma/client.js';
+import {
+  Prisma,
+  type Application as ApplicationRow,
+  type StatusChange as StatusChangeRow,
+} from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import type { Application, ApplicationChanges, NewApplication } from '../application.js';
+import type {
+  Application,
+  ApplicationChanges,
+  ApplicationStatus,
+  NewApplication,
+  StatusChange,
+} from '../application.js';
 import { ApplicationsRepository } from './applications.repository.js';
 
 /** Prisma error code for "the record to update or delete does not exist". */
@@ -15,8 +25,13 @@ export class PrismaApplicationsRepository extends ApplicationsRepository {
   }
 
   async create(data: NewApplication): Promise<Application> {
+    // A nested create runs both inserts in one transaction.
     const row = await this.prisma.application.create({
-      data: { ...data, appliedAt: toDate(data.appliedAt) },
+      data: {
+        ...data,
+        appliedAt: toDate(data.appliedAt),
+        statusChanges: { create: { toStatus: data.status } },
+      },
     });
     return toDomain(row);
   }
@@ -56,6 +71,36 @@ export class PrismaApplicationsRepository extends ApplicationsRepository {
       throw error;
     }
   }
+
+  async changeStatus(
+    id: string,
+    from: ApplicationStatus,
+    to: ApplicationStatus,
+  ): Promise<Application | null> {
+    const row = await this.prisma.$transaction(async (tx) => {
+      // Compare-and-set: PostgreSQL locks the row and re-checks `status`, so
+      // only one of two concurrent changes from the same status succeeds.
+      const { count } = await tx.application.updateMany({
+        where: { id, status: from },
+        data: { status: to },
+      });
+      if (count === 0) return null;
+
+      await tx.statusChange.create({
+        data: { applicationId: id, fromStatus: from, toStatus: to },
+      });
+      return tx.application.findUniqueOrThrow({ where: { id } });
+    });
+    return row ? toDomain(row) : null;
+  }
+
+  async findStatusHistory(id: string): Promise<StatusChange[] | null> {
+    const application = await this.prisma.application.findUnique({
+      where: { id },
+      select: { statusChanges: { orderBy: { changedAt: 'asc' } } },
+    });
+    return application ? application.statusChanges.map(toStatusChange) : null;
+  }
 }
 
 /** `YYYY-MM-DD` → Date at UTC midnight, matching the DATE column. */
@@ -65,6 +110,16 @@ function toDate(day: string): Date {
 
 function toDomain(row: ApplicationRow): Application {
   return { ...row, appliedAt: row.appliedAt.toISOString().slice(0, 10) };
+}
+
+function toStatusChange(row: StatusChangeRow): StatusChange {
+  return {
+    id: row.id,
+    applicationId: row.applicationId,
+    from: row.fromStatus,
+    to: row.toStatus,
+    changedAt: row.changedAt,
+  };
 }
 
 function isRecordNotFound(error: unknown): boolean {

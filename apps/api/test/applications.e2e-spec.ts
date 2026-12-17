@@ -153,12 +153,12 @@ describe('Applications (e2e)', () => {
 
       const response = await http()
         .patch(`/applications/${created.body.id}`)
-        .send({ status: 'SCREENING', notes: null })
+        .send({ position: 'Backend Developer', notes: null })
         .expect(200);
 
       expect(response.body).toEqual({
         ...created.body,
-        status: 'SCREENING',
+        position: 'Backend Developer',
         notes: null,
         updatedAt: response.body.updatedAt,
       });
@@ -190,7 +190,7 @@ describe('Applications (e2e)', () => {
 
     it.each([
       ['company is null', { company: null }],
-      ['status is unknown', { status: 'HIRED' }],
+      ['status is sent (it has its own endpoint)', { status: 'SCREENING' }],
       ['contactEmail is not an email', { contactEmail: 'ana@' }],
       ['an unknown property is sent', { salary: 2000 }],
     ])('returns 400 and leaves the application unchanged when %s', async (_case, body) => {
@@ -202,8 +202,19 @@ describe('Applications (e2e)', () => {
       expect(stored.body).toEqual(created.body);
     });
 
+    it('rejects the status field with a validation message', async () => {
+      const created = await http().post('/applications').send(complete).expect(201);
+
+      const response = await http()
+        .patch(`/applications/${created.body.id}`)
+        .send({ status: 'SCREENING' })
+        .expect(400);
+
+      expect(response.body.message).toEqual(['property status should not exist']);
+    });
+
     it('returns 404 for an unknown id and stores nothing', async () => {
-      await http().patch(`/applications/${MISSING_ID}`).send({ status: 'OFFER' }).expect(404);
+      await http().patch(`/applications/${MISSING_ID}`).send({ notes: 'Call back' }).expect(404);
 
       expect(await count()).toBe(0);
     });

@@ -136,6 +136,37 @@ CI starts its own PostgreSQL service for them.
 
 ## API
 
+### Authentication
+
+Every route except the ones marked _public_ requires a session and answers
+`401 Authentication required` without one. Sessions live in two `HttpOnly`,
+`SameSite=Strict` cookies set by the API: `access_token` (a JWT, 15 minutes) and
+`refresh_token` (7 days, sent only to `/api/auth`, rotated on every use). Design and
+trade-offs: [ADR 0006](docs/adr/0006-authentication-and-ownership.md).
+
+| Method | Path             | Success                                                     |
+| ------ | ---------------- | ----------------------------------------------------------- |
+| `POST` | `/auth/register` | _public_ · `201` with `{id, email, createdAt}`, session set |
+| `POST` | `/auth/login`    | _public_ · `200` with the user, session set                 |
+| `POST` | `/auth/refresh`  | _public_ · `200` with the user, both cookies replaced       |
+| `POST` | `/auth/logout`   | _public_ · `204`, session revoked and cookies cleared       |
+| `GET`  | `/auth/me`       | `200` with the logged-in user                               |
+
+Register and login take `{"email": "...", "password": "..."}`; emails are
+case-insensitive and passwords have 8–128 characters (`400` otherwise). Errors:
+`409 Email already registered`, `401 Invalid email or password` (wrong password or
+unknown email alike), `401 Invalid refresh token` (missing, unknown, expired or
+reused; a reused token also ends every session that came from the same login).
+
+The API needs `JWT_ACCESS_SECRET` in `apps/api/.env` (a long random string, e.g.
+`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`)
+and does not start without it.
+
+### Applications
+
+Applications are private: each one belongs to the user who created it, and
+another user's application answers `404`, exactly like one that does not exist.
+
 | Method   | Path                               | Success                                      |
 | -------- | ---------------------------------- | -------------------------------------------- |
 | `POST`   | `/applications`                    | `201` with the new application               |
@@ -187,7 +218,11 @@ optional field; the required fields can be changed but not set to `null`, and
 sending `status` returns `400`.
 
 ```bash
-curl -X POST http://localhost:3000/applications \
+# Log in once and keep the cookies in a file, then send them with every call
+curl -c cookies.txt -X POST http://localhost:3000/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"ana@example.com","password":"correct horse battery"}'
+curl -b cookies.txt -X POST http://localhost:3000/applications \
   -H 'Content-Type: application/json' \
   -d '{"company":"Acme","position":"Backend Developer","status":"APPLIED","appliedAt":"2026-12-01","workMode":"REMOTE"}'
 ```

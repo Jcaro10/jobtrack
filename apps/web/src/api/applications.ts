@@ -1,7 +1,11 @@
 /**
  * Typed client for the JobTrack API. Components never call `fetch` directly.
  * All URLs are relative (`/api/...`): in development Vite proxies them to the API.
+ * Every call needs a session; an expired one is refreshed once (see `authorizedRequest`).
  */
+import { authorizedRequest as request } from './http';
+
+export { ApiError } from './http';
 
 export const APPLICATION_STATUSES = [
   'WISHLIST',
@@ -44,39 +48,6 @@ export interface StatusChange {
   from: ApplicationStatus | null;
   to: ApplicationStatus;
   changedAt: string;
-}
-
-/** An HTTP error from the API, carrying its status code and its `message`. */
-export class ApiError extends Error {
-  readonly status: number;
-
-  constructor(status: number, message: string) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-  }
-}
-
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
-  });
-  if (!response.ok) throw new ApiError(response.status, await errorMessage(response));
-  return (await response.json()) as T;
-}
-
-/** Nest error bodies look like `{ statusCode, message, error }`; `message` may be a list. */
-async function errorMessage(response: Response): Promise<string> {
-  const fallback = response.statusText || `Request failed with status ${response.status}`;
-  try {
-    const body = (await response.json()) as { message?: unknown };
-    if (typeof body.message === 'string') return body.message;
-    if (Array.isArray(body.message)) return body.message.join(', ');
-  } catch {
-    // Not JSON: keep the status text.
-  }
-  return fallback;
 }
 
 export function fetchApplications(): Promise<Application[]> {

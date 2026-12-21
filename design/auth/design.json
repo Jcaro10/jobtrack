@@ -1,0 +1,28 @@
+{
+  "title": "Log in and sign up",
+  "brief": "Login, sign-up and logout for JobTrack (Phase 3 auth): email + password, session in httpOnly cookies, session-expired notice, verbatim API errors",
+  "feature": "odd/tasks/jobtrack-fase-3-auth.md",
+  "artboards": [
+    {
+      "file": "01-centered-card.html",
+      "title": "Centered card",
+      "tradeoff": "Familiar and fastest to build; says nothing about the product",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-split-pitch.html",
+      "title": "Split with product preview",
+      "tradeoff": "Explains the product to first-time visitors; more to build",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-board-backdrop.html",
+      "title": "Board behind a dialog",
+      "tradeoff": "Strong continuity with the board; the backdrop may read as broken or loading",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}

@@ -54,8 +54,34 @@ function json(status: number, body: unknown): Response {
   });
 }
 
+/** The account the fake API knows by default; it starts signed in. */
+export const ACCOUNT = {
+  id: '00000000-0000-4000-9000-000000000001',
+  email: 'ana.perez@gmail.com',
+  password: 'correct horse battery',
+  createdAt: '2026-12-01T09:00:00.000Z',
+};
+
+/**
+ * Session cookies as the fake API sees them. `access`: the access cookie is valid.
+ * `refresh`: what POST /auth/refresh does — `ok` renews the access cookie, `invalid`
+ * answers 401, `stale` answers 200 but the access cookie still does not work.
+ */
+export interface FakeSession {
+  access: boolean;
+  refresh: 'ok' | 'invalid' | 'stale';
+}
+
 export interface FakeApi {
   fetch: ReturnType<typeof vi.fn>;
+  /** Changes the session cookies (signed in by default). */
+  setSession(session: Partial<FakeSession>): void;
+  /** Holds the next `method url` request until the returned function is called. */
+  holdNext(method: string, url: string): () => void;
+  /** Makes the next `method url` request fail with this status, or with a network error. */
+  failNext(method: string, url: string, status: number | 'network'): void;
+  /** How many `method url` requests were sent. */
+  calls(method: string, url: string): number;
   /** Makes the next status change answer with this status code and body. */
   failNextStatusChange(status: number, body: unknown): void;
   /** Holds the next status change until the returned function is called. */
@@ -75,10 +101,91 @@ export function fakeApi(initial: Application[]): FakeApi {
   let nextFailure: { status: number; body: unknown } | null = null;
   let hold: Promise<void> | null = null;
   let listFailure: number | null = null;
+  const session: FakeSession = { access: true, refresh: 'ok' };
+  const accounts = new Map([[ACCOUNT.email, { ...ACCOUNT }]]);
+  const holds = new Map<string, Promise<void>>();
+  const failures = new Map<string, number | 'network'>();
+  const user = (account: typeof ACCOUNT) => ({
+    id: account.id,
+    email: account.email,
+    createdAt: account.createdAt,
+  });
+  const unauthorized = () =>
+    json(401, { statusCode: 401, error: 'Unauthorized', message: 'Authentication required' });
 
   const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? 'GET';
+    const key = `${method} ${url}`;
+
+    const held = holds.get(key);
+    if (held) {
+      holds.delete(key);
+      await held;
+    }
+    const failure = failures.get(key);
+    if (failure !== undefined) {
+      failures.delete(key);
+      if (failure === 'network') throw new TypeError('Failed to fetch');
+      return json(failure, { statusCode: failure, message: 'Server error' });
+    }
+
+    if (url.startsWith('/api/auth/')) {
+      const body = init?.body
+        ? (JSON.parse(String(init.body)) as { email?: string; password?: string })
+        : {};
+      if (method === 'GET' && url === '/api/auth/me') {
+        return session.access ? json(200, user(ACCOUNT)) : unauthorized();
+      }
+      if (method === 'POST' && url === '/api/auth/refresh') {
+        if (session.refresh === 'invalid') {
+          return json(401, {
+            statusCode: 401,
+            error: 'Unauthorized',
+            message: 'Invalid refresh token',
+          });
+        }
+        if (session.refresh === 'ok') session.access = true;
+        return json(200, user(ACCOUNT));
+      }
+      if (method === 'POST' && url === '/api/auth/login') {
+        const account = accounts.get(String(body.email).toLowerCase());
+        if (!account || account.password !== body.password) {
+          return json(401, {
+            statusCode: 401,
+            error: 'Unauthorized',
+            message: 'Invalid email or password',
+          });
+        }
+        Object.assign(session, { access: true, refresh: 'ok' });
+        return json(200, user(account));
+      }
+      if (method === 'POST' && url === '/api/auth/register') {
+        const email = String(body.email).toLowerCase();
+        if (accounts.has(email)) {
+          return json(409, {
+            statusCode: 409,
+            error: 'Conflict',
+            message: 'Email already registered',
+          });
+        }
+        const account = {
+          id: '00000000-0000-4000-9000-000000000002',
+          email,
+          password: String(body.password),
+          createdAt: '2026-12-02T09:00:00.000Z',
+        };
+        accounts.set(email, account);
+        Object.assign(session, { access: true, refresh: 'ok' });
+        return json(201, user(account));
+      }
+      if (method === 'POST' && url === '/api/auth/logout') {
+        Object.assign(session, { access: false, refresh: 'invalid' });
+        return new Response(null, { status: 204 });
+      }
+    }
+
+    if (url.startsWith('/api/applications') && !session.access) return unauthorized();
 
     if (method === 'GET' && url === '/api/applications') {
       if (listFailure !== null) {
@@ -118,6 +225,28 @@ export function fakeApi(initial: Application[]): FakeApi {
   vi.stubGlobal('fetch', fetch);
   return {
     fetch,
+    setSession(changes) {
+      Object.assign(session, changes);
+    },
+    holdNext(method, url) {
+      let release = () => {};
+      holds.set(
+        `${method} ${url}`,
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+      );
+      return () => release();
+    },
+    failNext(method, url, status) {
+      failures.set(`${method} ${url}`, status);
+    },
+    calls(method, url) {
+      return fetch.mock.calls.filter(
+        ([input, init]) =>
+          String(input) === url && ((init as RequestInit)?.method ?? 'GET') === method,
+      ).length;
+    },
     failNextStatusChange(status, body) {
       nextFailure = { status, body };
     },

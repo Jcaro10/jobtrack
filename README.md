@@ -63,7 +63,11 @@ npm run dev:api   # API on http://localhost:3000
 npm run dev:web   # Web on http://localhost:5173
 ```
 
-Open http://localhost:5173 to see the Kanban board. In development the web app
+Open http://localhost:5173, create an account (or log in) and you land on your
+Kanban board; `Log out` is in the header. You stay signed in for 7 days on that
+browser: the session cookies are renewed automatically while you use the app, and
+if the session can no longer be renewed you are asked to log in again. The API
+needs `JWT_ACCESS_SECRET` first (see [Authentication](#authentication)). In development the web app
 calls relative `/api/...` URLs and Vite's proxy forwards them to the API (without
 the `/api` prefix), so the browser sees a single origin and the API needs no CORS
 setup. If port 3000 is taken, run the API elsewhere and point the proxy at it:
@@ -249,7 +253,7 @@ Run from the repository root:
 - [x] **Phase 0 — Foundations:** monorepo, linting, formatting, Conventional Commits, CI
 - [x] **Phase 1 — Applications CRUD:** company, role, link, date, notes (PostgreSQL + Prisma, REST API, validation, Repository pattern)
 - [x] **Phase 2 — Pipeline:** Applied → Interview → Offer / Rejected (State pattern, status history, Kanban board)
-- [ ] **Phase 3 — Users:** sign up, log in, private data (JWT, guards, password hashing)
+- [x] **Phase 3 — Users:** sign up, log in, private data (JWT, guards, password hashing)
 - [ ] **Phase 4 — Reminders:** follow-up notifications (scheduled jobs, domain events)
 - [ ] **Phase 5 — Insights:** response rate, time per stage (aggregations, charts, caching)
 - [ ] **Phase 6 — Deploy:** Docker images and a public demo

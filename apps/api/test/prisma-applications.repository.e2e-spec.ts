@@ -1,7 +1,10 @@
 import { Test } from '@nestjs/testing';
 import { AppModule } from './../src/app.module.js';
 import type { ApplicationStatus, NewApplication } from './../src/applications/application.js';
-import { ApplicationsRepository } from './../src/applications/repositories/applications.repository.js';
+import {
+  ApplicationsRepository,
+  OwnerNotFoundError,
+} from './../src/applications/repositories/applications.repository.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
 
 /**
@@ -67,6 +70,15 @@ describe('PrismaApplicationsRepository (integration)', () => {
       await prisma.user.delete({ where: { id: owner } });
 
       expect(await prisma.application.count()).toBe(0);
+    });
+
+    it('creates nothing and throws OwnerNotFoundError when the owner does not exist', async () => {
+      await prisma.user.delete({ where: { id: owner } });
+
+      await expect(repository.create(owner, applied)).rejects.toBeInstanceOf(OwnerNotFoundError);
+
+      expect(await prisma.application.count()).toBe(0);
+      expect(await prisma.statusChange.count()).toBe(0);
     });
   });
 

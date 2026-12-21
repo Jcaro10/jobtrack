@@ -157,6 +157,8 @@ case-insensitive and passwords have 8–128 characters (`400` otherwise). Errors
 `409 Email already registered`, `401 Invalid email or password` (wrong password or
 unknown email alike), `401 Invalid refresh token` (missing, unknown, expired or
 reused; a reused token also ends every session that came from the same login).
+A client must send one refresh at a time: two concurrent refreshes with the same
+token count as reuse and end the session.
 
 The API needs `JWT_ACCESS_SECRET` in `apps/api/.env` (a long random string, e.g.
 `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`)

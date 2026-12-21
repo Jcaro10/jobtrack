@@ -19,6 +19,7 @@ export class InMemoryApplicationsRepository extends ApplicationsRepository {
     return this.owners.get(id) === ownerId ? this.applications.get(id) : undefined;
   }
 
+  /** Users are not stored here, so every owner is accepted (never throws OwnerNotFoundError). */
   create(ownerId: string, data: NewApplication): Promise<Application> {
     const now = new Date();
     const application: Application = {

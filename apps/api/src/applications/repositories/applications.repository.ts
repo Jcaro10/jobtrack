@@ -7,6 +7,17 @@ import type {
 } from '../application.js';
 
 /**
+ * The owner of a new application does not exist, e.g. the user was deleted while their access
+ * token was still valid (verifying it needs no database query, see ADR 0006).
+ */
+export class OwnerNotFoundError extends Error {
+  constructor(readonly ownerId: string) {
+    super(`User ${ownerId} not found`);
+    this.name = 'OwnerNotFoundError';
+  }
+}
+
+/**
  * Persistence contract for applications (Repository pattern).
  *
  * The service depends on this abstraction, not on Prisma. An abstract class is
@@ -16,7 +27,10 @@ import type {
  * one that does not exist.
  */
 export abstract class ApplicationsRepository {
-  /** Also records the initial status in the history, atomically. */
+  /**
+   * Also records the initial status in the history, atomically.
+   * @throws OwnerNotFoundError when no user has the id `ownerId` (nothing is stored).
+   */
   abstract create(ownerId: string, data: NewApplication): Promise<Application>;
 
   /** Most recently applied first. */

@@ -12,10 +12,12 @@ import type {
   NewApplication,
   StatusChange,
 } from '../application.js';
-import { ApplicationsRepository } from './applications.repository.js';
+import { ApplicationsRepository, OwnerNotFoundError } from './applications.repository.js';
 
 /** Prisma error code for "the record to update or delete does not exist". */
 const RECORD_NOT_FOUND = 'P2025';
+/** Prisma error code for "foreign key constraint failed". */
+const FOREIGN_KEY_VIOLATION = 'P2003';
 
 /** ApplicationsRepository backed by PostgreSQL through Prisma. */
 @Injectable()
@@ -25,16 +27,23 @@ export class PrismaApplicationsRepository extends ApplicationsRepository {
   }
 
   async create(ownerId: string, data: NewApplication): Promise<Application> {
-    // A nested create runs both inserts in one transaction.
-    const row = await this.prisma.application.create({
-      data: {
-        ...data,
-        userId: ownerId,
-        appliedAt: toDate(data.appliedAt),
-        statusChanges: { create: { toStatus: data.status } },
-      },
-    });
-    return toDomain(row);
+    try {
+      // A nested create runs both inserts in one transaction.
+      const row = await this.prisma.application.create({
+        data: {
+          ...data,
+          userId: ownerId,
+          appliedAt: toDate(data.appliedAt),
+          statusChanges: { create: { toStatus: data.status } },
+        },
+      });
+      return toDomain(row);
+    } catch (error) {
+      // The only foreign key this insert can break is user_id: the history row points at the
+      // application created in the same transaction.
+      if (hasCode(error, FOREIGN_KEY_VIOLATION)) throw new OwnerNotFoundError(ownerId);
+      throw error;
+    }
   }
 
   async findAll(ownerId: string): Promise<Application[]> {
@@ -133,5 +142,9 @@ function toStatusChange(row: StatusChangeRow): StatusChange {
 }
 
 function isRecordNotFound(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === RECORD_NOT_FOUND;
+  return hasCode(error, RECORD_NOT_FOUND);
+}
+
+function hasCode(error: unknown, code: string): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
 }

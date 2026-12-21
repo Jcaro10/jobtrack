@@ -88,6 +88,16 @@ describe('Applications (e2e)', () => {
       expect(response.body.message).toBe('Authentication required');
       expect(await count()).toBe(0);
     });
+
+    it('rejects creating with a valid token of a deleted user with 401 and stores nothing', async () => {
+      await prisma.user.deleteMany(); // the session cookies stay valid, but the owner is gone
+
+      const response = await http().post('/applications').send(minimal).expect(401);
+
+      expect(response.body.message).toBe('Authentication required');
+      expect(await count()).toBe(0);
+      expect(await prisma.statusChange.count()).toBe(0);
+    });
   });
 
   describe("another user's application", () => {

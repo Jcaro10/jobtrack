@@ -1,5 +1,6 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { ApplicationsService } from './applications.service.js';
+import { OwnerNotFoundError } from './repositories/applications.repository.js';
 import { InMemoryApplicationsRepository } from './repositories/in-memory-applications.repository.js';
 import type { NewApplication } from './application.js';
 
@@ -49,6 +50,21 @@ describe('ApplicationsService', () => {
       await service.create(OTHER_USER, newApplication({ company: 'Theirs' }));
 
       await expect(service.findAll(OWNER)).resolves.toEqual([mine]);
+    });
+
+    it('rejects creating for an owner the repository no longer knows with 401', async () => {
+      // The access token is verified without a database query, so it can outlive its user.
+      class OwnerlessRepository extends InMemoryApplicationsRepository {
+        override create(ownerId: string): Promise<never> {
+          return Promise.reject(new OwnerNotFoundError(ownerId));
+        }
+      }
+      service = new ApplicationsService(new OwnerlessRepository());
+
+      const creating = service.create(OWNER, newApplication());
+
+      await expect(creating).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(creating).rejects.toThrow('Authentication required');
     });
   });
 

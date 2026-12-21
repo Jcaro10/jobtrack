@@ -1,4 +1,10 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { AUTHENTICATION_REQUIRED } from '../auth/jwt-auth.guard.js';
 import type {
   Application,
   ApplicationChanges,
@@ -7,7 +13,10 @@ import type {
   StatusChange,
 } from './application.js';
 import { type ApplicationView, toApplicationView } from './application-view.js';
-import { ApplicationsRepository } from './repositories/applications.repository.js';
+import {
+  ApplicationsRepository,
+  OwnerNotFoundError,
+} from './repositories/applications.repository.js';
 import { InvalidStatusTransitionError, statusStateOf } from './status/application-status-state.js';
 
 /**
@@ -20,7 +29,15 @@ export class ApplicationsService {
   constructor(private readonly repository: ApplicationsRepository) {}
 
   async create(ownerId: string, data: NewApplication): Promise<ApplicationView> {
-    return toApplicationView(await this.repository.create(ownerId, data));
+    try {
+      return toApplicationView(await this.repository.create(ownerId, data));
+    } catch (error) {
+      // A still-valid access token whose user was deleted: the session is no longer valid.
+      if (error instanceof OwnerNotFoundError) {
+        throw new UnauthorizedException(AUTHENTICATION_REQUIRED);
+      }
+      throw error;
+    }
   }
 
   async findAll(ownerId: string): Promise<ApplicationView[]> {

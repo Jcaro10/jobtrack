@@ -31,8 +31,9 @@ API through a same-origin proxy (`/api`, ADR 0005), so cookies work without CORS
   request can use it) and issues a new one in the same family. Presenting a
   revoked token again means it was copied, so the whole family is revoked and the
   user must log in again. Logout revokes the family and clears both cookies.
-  Consequence: clients must not send two refreshes with the same token at once
-  (the web app serializes them).
+  Consequence: a client must send one refresh at a time; two concurrent refreshes
+  with the same token count as reuse and end the session (the web app serializes
+  them).
 - **CSRF:** `SameSite=Strict` cookies are never sent on cross-site requests, so
   another site cannot make the browser act as the user. No CSRF token for now.
 - **Ownership:** `applications.user_id` is required (`ON DELETE CASCADE`). Every
@@ -49,6 +50,9 @@ API through a same-origin proxy (`/api`, ADR 0005), so cookies work without CORS
 - No CORS and no tokens in `localStorage`: an XSS bug cannot read the tokens.
 - Access tokens cannot be revoked before they expire (up to 15 minutes after
   logout); refresh tokens can.
+- An access token can outlive its deleted user. Reads then return nothing, and
+  creating an application answers `401 Authentication required` (the foreign key
+  on `user_id` rejects the insert), so the guard stays database-free.
 - Register answers `409 Email already registered`, which reveals that an account
   exists; accepted for now (common practice, simpler UX).
 - No rate limiting of login yet; needed before a public deploy.

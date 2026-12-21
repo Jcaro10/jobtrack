@@ -12,8 +12,14 @@ import { ApplicationsRepository } from './applications.repository.js';
 export class InMemoryApplicationsRepository extends ApplicationsRepository {
   private readonly applications = new Map<string, Application>();
   private readonly history = new Map<string, StatusChange[]>();
+  private readonly owners = new Map<string, string>();
 
-  create(data: NewApplication): Promise<Application> {
+  /** The stored application when it exists and belongs to `ownerId`. */
+  private owned(ownerId: string, id: string): Application | undefined {
+    return this.owners.get(id) === ownerId ? this.applications.get(id) : undefined;
+  }
+
+  create(ownerId: string, data: NewApplication): Promise<Application> {
     const now = new Date();
     const application: Application = {
       jobUrl: null,
@@ -30,25 +36,29 @@ export class InMemoryApplicationsRepository extends ApplicationsRepository {
       updatedAt: now,
     };
     this.applications.set(application.id, application);
+    this.owners.set(application.id, ownerId);
     this.history.set(application.id, [statusChange(application.id, null, data.status, now)]);
     return Promise.resolve({ ...application });
   }
 
-  findAll(): Promise<Application[]> {
-    const sorted = [...this.applications.values()].sort(
+  findAll(ownerId: string): Promise<Application[]> {
+    const mine = [...this.applications.values()].filter(
+      (application) => this.owners.get(application.id) === ownerId,
+    );
+    const sorted = mine.sort(
       (a, b) =>
         b.appliedAt.localeCompare(a.appliedAt) || b.createdAt.getTime() - a.createdAt.getTime(),
     );
     return Promise.resolve(sorted.map((application) => ({ ...application })));
   }
 
-  findById(id: string): Promise<Application | null> {
-    const application = this.applications.get(id);
+  findById(ownerId: string, id: string): Promise<Application | null> {
+    const application = this.owned(ownerId, id);
     return Promise.resolve(application ? { ...application } : null);
   }
 
-  update(id: string, changes: ApplicationChanges): Promise<Application | null> {
-    const current = this.applications.get(id);
+  update(ownerId: string, id: string, changes: ApplicationChanges): Promise<Application | null> {
+    const current = this.owned(ownerId, id);
     if (!current) return Promise.resolve(null);
 
     const updated: Application = { ...current, ...changes, updatedAt: new Date() };
@@ -56,17 +66,20 @@ export class InMemoryApplicationsRepository extends ApplicationsRepository {
     return Promise.resolve({ ...updated });
   }
 
-  delete(id: string): Promise<boolean> {
+  delete(ownerId: string, id: string): Promise<boolean> {
+    if (!this.owned(ownerId, id)) return Promise.resolve(false);
     this.history.delete(id);
+    this.owners.delete(id);
     return Promise.resolve(this.applications.delete(id));
   }
 
   changeStatus(
+    ownerId: string,
     id: string,
     from: ApplicationStatus,
     to: ApplicationStatus,
   ): Promise<Application | null> {
-    const current = this.applications.get(id);
+    const current = this.owned(ownerId, id);
     if (!current || current.status !== from) return Promise.resolve(null);
 
     const now = new Date();
@@ -76,8 +89,8 @@ export class InMemoryApplicationsRepository extends ApplicationsRepository {
     return Promise.resolve({ ...updated });
   }
 
-  findStatusHistory(id: string): Promise<StatusChange[] | null> {
-    const changes = this.history.get(id);
+  findStatusHistory(ownerId: string, id: string): Promise<StatusChange[] | null> {
+    const changes = this.owned(ownerId, id) ? this.history.get(id) : undefined;
     return Promise.resolve(changes ? changes.map((change) => ({ ...change })) : null);
   }
 }

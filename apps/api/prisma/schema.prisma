@@ -42,6 +42,9 @@ enum ApplicationSource {
 
 model Application {
   id            String             @id @default(uuid()) @db.Uuid
+  /// Owner. Every query is scoped by it, so users never see each other's applications.
+  userId        String             @map("user_id") @db.Uuid
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   company       String
   position      String
   status        ApplicationStatus
@@ -58,6 +61,7 @@ model Application {
   updatedAt     DateTime           @updatedAt @map("updated_at")
   statusChanges StatusChange[]
 
+  @@index([userId])
   @@map("applications")
 }
 
@@ -85,6 +89,7 @@ model User {
   createdAt     DateTime       @default(now()) @map("created_at")
   updatedAt     DateTime       @updatedAt @map("updated_at")
   refreshTokens RefreshToken[]
+  applications  Application[]
 
   @@map("users")
 }

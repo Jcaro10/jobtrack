@@ -13,6 +13,8 @@ describe('PrismaApplicationsRepository (integration)', () => {
   let prisma: PrismaService;
   let repository: ApplicationsRepository;
   let close: () => Promise<void>;
+  let owner: string;
+  let otherUser: string;
 
   const applied: NewApplication = {
     company: 'Acme',
@@ -31,7 +33,41 @@ describe('PrismaApplicationsRepository (integration)', () => {
   });
 
   beforeEach(async () => {
-    await prisma.application.deleteMany();
+    await prisma.user.deleteMany(); // cascades to applications, history and refresh tokens
+    const user = (email: string) =>
+      prisma.user.create({ data: { email, passwordHash: 'not-a-real-hash' } });
+    owner = (await user('owner@example.com')).id;
+    otherUser = (await user('other@example.com')).id;
+  });
+
+  describe('ownership', () => {
+    it("never reads or changes another user's application", async () => {
+      const created = await repository.create(owner, applied);
+
+      expect(await repository.findAll(otherUser)).toEqual([]);
+      expect(await repository.findById(otherUser, created.id)).toBeNull();
+      expect(await repository.update(otherUser, created.id, { notes: 'x' })).toBeNull();
+      expect(await repository.changeStatus(otherUser, created.id, 'APPLIED', 'OFFER')).toBeNull();
+      expect(await repository.findStatusHistory(otherUser, created.id)).toBeNull();
+      expect(await repository.delete(otherUser, created.id)).toBe(false);
+
+      expect(await repository.findById(owner, created.id)).toEqual(created);
+      expect(await repository.findStatusHistory(owner, created.id)).toHaveLength(1);
+    });
+
+    it('does not expose the owner id on the domain object', async () => {
+      const created = await repository.create(owner, applied);
+
+      expect(created).not.toHaveProperty('userId');
+    });
+
+    it("deletes a user's applications when the user is deleted", async () => {
+      await repository.create(owner, applied);
+
+      await prisma.user.delete({ where: { id: owner } });
+
+      expect(await prisma.application.count()).toBe(0);
+    });
   });
 
   afterAll(async () => {
@@ -40,18 +76,18 @@ describe('PrismaApplicationsRepository (integration)', () => {
 
   describe('changeStatus', () => {
     it('changes nothing when the stored status is no longer the expected one', async () => {
-      const created = await repository.create(applied);
-      await repository.changeStatus(created.id, 'APPLIED', 'SCREENING');
+      const created = await repository.create(owner, applied);
+      await repository.changeStatus(owner, created.id, 'APPLIED', 'SCREENING');
 
-      const stale = await repository.changeStatus(created.id, 'APPLIED', 'OFFER');
+      const stale = await repository.changeStatus(owner, created.id, 'APPLIED', 'OFFER');
 
       expect(stale).toBeNull();
-      expect(await repository.findById(created.id)).toMatchObject({ status: 'SCREENING' });
-      expect(await repository.findStatusHistory(created.id)).toHaveLength(2);
+      expect(await repository.findById(owner, created.id)).toMatchObject({ status: 'SCREENING' });
+      expect(await repository.findStatusHistory(owner, created.id)).toHaveLength(2);
     });
 
     it('lets exactly one of several concurrent changes from the same status win', async () => {
-      const created = await repository.create(applied);
+      const created = await repository.create(owner, applied);
       const targets: ApplicationStatus[] = [
         'SCREENING',
         'TECHNICAL_INTERVIEW',
@@ -62,14 +98,14 @@ describe('PrismaApplicationsRepository (integration)', () => {
       ];
 
       const results = await Promise.all(
-        targets.map((target) => repository.changeStatus(created.id, 'APPLIED', target)),
+        targets.map((target) => repository.changeStatus(owner, created.id, 'APPLIED', target)),
       );
 
       const winners = results.filter((result) => result !== null);
       expect(winners).toHaveLength(1);
-      const stored = await repository.findById(created.id);
+      const stored = await repository.findById(owner, created.id);
       expect(stored?.status).toBe(winners[0]?.status);
-      const history = await repository.findStatusHistory(created.id);
+      const history = await repository.findStatusHistory(owner, created.id);
       expect(history?.map(({ from, to }) => ({ from, to }))).toEqual([
         { from: null, to: 'APPLIED' },
         { from: 'APPLIED', to: winners[0]?.status },
@@ -79,14 +115,14 @@ describe('PrismaApplicationsRepository (integration)', () => {
 
   describe('findStatusHistory', () => {
     it('keeps the order of the changes even when they share the same timestamp', async () => {
-      const created = await repository.create({ ...applied, status: 'WISHLIST' });
+      const created = await repository.create(owner, { ...applied, status: 'WISHLIST' });
       const steps: [ApplicationStatus, ApplicationStatus][] = [
         ['WISHLIST', 'APPLIED'],
         ['APPLIED', 'SCREENING'],
         ['SCREENING', 'OFFER'],
       ];
       for (const [from, to] of steps) {
-        await repository.changeStatus(created.id, from, to);
+        await repository.changeStatus(owner, created.id, from, to);
       }
       // Give every change the same timestamp, rewriting the newest first so the
       // physical row order in PostgreSQL ends up reversed.
@@ -99,7 +135,7 @@ describe('PrismaApplicationsRepository (integration)', () => {
         });
       }
 
-      const history = await repository.findStatusHistory(created.id);
+      const history = await repository.findStatusHistory(owner, created.id);
 
       expect(history?.map(({ to }) => to)).toEqual(['WISHLIST', 'APPLIED', 'SCREENING', 'OFFER']);
     });

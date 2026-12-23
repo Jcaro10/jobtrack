@@ -44,6 +44,11 @@
   align-items: start;
 }
 
+/* Only gets focus from code, after a card is deleted: it is not a control. */
+.layout:focus {
+  outline: none;
+}
+
 .col,
 .closed {
   display: flex;
@@ -540,6 +545,19 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--sp-2);
+}
+
+.form-actions.is-split {
+  justify-content: space-between;
+}
+
+.dialog-f {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-md);
+  line-height: 20px;
 }
 
 .form-actions p {

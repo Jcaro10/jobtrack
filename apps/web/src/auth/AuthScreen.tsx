@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { login, register, type User } from '../api/auth';
-import { ApiError } from '../api/http';
+import { errorText } from '../api/http';
 import { EMAIL_ERROR, EMAIL_PATTERN } from '../email';
 import { Logo } from './Logo';
 import { PitchPreview } from './PitchPreview';
@@ -102,8 +102,7 @@ export function AuthScreen({ expired, onSignedIn }: Props) {
       const user = await (mode === 'login' ? login(credentials) : register(credentials));
       onSignedIn(user);
     } catch (error) {
-      const title =
-        error instanceof ApiError ? error.message : "Couldn't reach JobTrack. Try again.";
+      const title = errorText(error);
       setServerError({ title, body: ERROR_BODY[title] });
       setShowExpired(false);
       busy.current = false;

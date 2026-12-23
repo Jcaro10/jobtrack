@@ -2,10 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   changeStatus,
   createApplication,
+  deleteApplication,
   fetchApplications,
   fetchStatusHistory,
+  updateApplication,
   type Application,
+  type ApplicationChanges,
   type ApplicationStatus,
+  type NewApplication,
 } from '../api/applications';
 import { moveApplication } from './board-state';
 
@@ -20,17 +24,39 @@ export function useStatusHistory(id: string) {
   return useQuery({ queryKey: historyKey(id), queryFn: () => fetchStatusHistory(id) });
 }
 
-/** Creates an application; the card shows at once and the refetch puts it in order. */
-export function useCreateApplication() {
+type Save = { data: NewApplication } | { id: string; changes: ApplicationChanges };
+
+/** Creates or edits an application; the card shows at once and the refetch puts it in order. */
+export function useSaveApplication() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: createApplication,
-    onSuccess: (created) => {
-      queryClient.setQueryData<Application[]>(
-        applicationsKey,
-        (list) => list && [created, ...list],
+    mutationFn: (save: Save) =>
+      'id' in save ? updateApplication(save.id, save.changes) : createApplication(save.data),
+    onSuccess: (saved, save) => {
+      queryClient.setQueryData<Application[]>(applicationsKey, (list) =>
+        'id' in save
+          ? list?.map((application) => (application.id === saved.id ? saved : application))
+          : list && [saved, ...list],
       );
       void queryClient.invalidateQueries({ queryKey: applicationsKey, exact: true });
+    },
+  });
+}
+
+/**
+ * Deletes an application. `onDeleted` is a hook-level callback because removing the card
+ * also unmounts the dialog that asked for it, and per-`mutate` callbacks would not run.
+ */
+export function useDeleteApplication(onDeleted: (application: Application) => void) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (application: Application) => deleteApplication(application.id),
+    onSuccess: (_data, deleted) => {
+      queryClient.setQueryData<Application[]>(applicationsKey, (list) =>
+        list?.filter((application) => application.id !== deleted.id),
+      );
+      void queryClient.invalidateQueries({ queryKey: applicationsKey, exact: true });
+      onDeleted(deleted);
     },
   });
 }

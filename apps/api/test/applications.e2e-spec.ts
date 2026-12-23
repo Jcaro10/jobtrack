@@ -345,6 +345,26 @@ describe('Applications (e2e)', () => {
       expect(stored.body).toEqual(created.body);
     });
 
+    it('postpones the follow-up and clears it with null', async () => {
+      const { body } = await http().post('/applications').send(minimal).expect(201);
+      expect(body.followUpAt).toBe('2026-12-08');
+      const patch = (followUpAt: unknown) =>
+        http().patch(`/applications/${body.id}`).send({ followUpAt });
+
+      expect((await patch('2027-01-05').expect(200)).body.followUpAt).toBe('2027-01-05');
+      await patch('tomorrow').expect(400);
+      await patch('2027-02-30').expect(400);
+      expect((await patch(null).expect(200)).body.followUpAt).toBeNull();
+    });
+
+    it('does not accept a follow-up date on create', async () => {
+      await http()
+        .post('/applications')
+        .send({ ...minimal, followUpAt: '2027-01-05' })
+        .expect(400);
+      expect(await count()).toBe(0);
+    });
+
     it('rejects the status field with a validation message', async () => {
       const created = await http().post('/applications').send(complete).expect(201);
 
@@ -372,10 +392,13 @@ describe('Applications (e2e)', () => {
 
       const response = await changeStatus(created.body.id, 'TECHNICAL_INTERVIEW').expect(200);
 
+      const inFiveDays = new Date();
+      inFiveDays.setUTCDate(inFiveDays.getUTCDate() + 5);
       expect(response.body).toEqual({
         ...created.body,
         status: 'TECHNICAL_INTERVIEW',
         allowedNext: FROM_TECHNICAL_INTERVIEW,
+        followUpAt: inFiveDays.toISOString().slice(0, 10),
         updatedAt: response.body.updatedAt,
       });
       const stored = await http().get(`/applications/${created.body.id}`).expect(200);

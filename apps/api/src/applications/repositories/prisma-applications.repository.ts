@@ -34,6 +34,7 @@ export class PrismaApplicationsRepository extends ApplicationsRepository {
           ...data,
           userId: ownerId,
           appliedAt: toDate(data.appliedAt),
+          followUpAt: toDateOrNull(data.followUpAt),
           statusChanges: { create: { toStatus: data.status } },
         },
       });
@@ -63,13 +64,19 @@ export class PrismaApplicationsRepository extends ApplicationsRepository {
     ownerId: string,
     id: string,
     changes: ApplicationChanges,
+    expectedStatus?: ApplicationStatus,
   ): Promise<Application | null> {
-    const { appliedAt, ...rest } = changes;
+    const { appliedAt, followUpAt, ...rest } = changes;
     try {
-      // A non-unique field next to the id narrows the match; no match → P2025 → null.
+      // Non-unique fields next to the id narrow the match (undefined ones are ignored);
+      // no match → P2025 → null.
       const row = await this.prisma.application.update({
-        where: { id, userId: ownerId },
-        data: { ...rest, ...(appliedAt !== undefined && { appliedAt: toDate(appliedAt) }) },
+        where: { id, userId: ownerId, status: expectedStatus },
+        data: {
+          ...rest,
+          ...(appliedAt !== undefined && { appliedAt: toDate(appliedAt) }),
+          ...(followUpAt !== undefined && { followUpAt: toDateOrNull(followUpAt) }),
+        },
       });
       return toDomain(row);
     } catch (error) {
@@ -93,13 +100,14 @@ export class PrismaApplicationsRepository extends ApplicationsRepository {
     id: string,
     from: ApplicationStatus,
     to: ApplicationStatus,
+    followUpAt: string | null = null,
   ): Promise<Application | null> {
     const row = await this.prisma.$transaction(async (tx) => {
       // Compare-and-set: PostgreSQL locks the row and re-checks `status`, so
       // only one of two concurrent changes from the same status succeeds.
       const { count } = await tx.application.updateMany({
         where: { id, userId: ownerId, status: from },
-        data: { status: to },
+        data: { status: to, followUpAt: toDateOrNull(followUpAt) },
       });
       if (count === 0) return null;
 
@@ -126,9 +134,22 @@ function toDate(day: string): Date {
   return new Date(`${day}T00:00:00.000Z`);
 }
 
+function toDateOrNull(day: string | null | undefined): Date | null {
+  return day ? toDate(day) : null;
+}
+
+/** Date from a DATE column → `YYYY-MM-DD`. */
+function toDay(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
 /** The owner stays in the database: it is a query scope, not part of what the API returns. */
 function toDomain({ userId: _owner, ...row }: ApplicationRow): Application {
-  return { ...row, appliedAt: row.appliedAt.toISOString().slice(0, 10) };
+  return {
+    ...row,
+    appliedAt: toDay(row.appliedAt),
+    followUpAt: row.followUpAt && toDay(row.followUpAt),
+  };
 }
 
 function toStatusChange(row: StatusChangeRow): StatusChange {

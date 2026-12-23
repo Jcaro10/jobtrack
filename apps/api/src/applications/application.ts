@@ -37,6 +37,8 @@ export interface Application {
   contactName: string | null;
   contactEmail: string | null;
   source: ApplicationSource | null;
+  /** Day to follow up on it, `YYYY-MM-DD`; `null` when there is nothing to wait for. */
+  followUpAt: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -49,7 +51,8 @@ type OptionalFields =
   | 'notes'
   | 'contactName'
   | 'contactEmail'
-  | 'source';
+  | 'source'
+  | 'followUpAt';
 
 /** Data needed to create an application; optional fields may be omitted. */
 export type NewApplication = Pick<Application, 'company' | 'position' | 'status' | 'appliedAt'> &

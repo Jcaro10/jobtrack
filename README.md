@@ -15,9 +15,9 @@ decisions.
 
 ## Status
 
-🚧 **Phase 3 — Users** is done: people sign up, log in and move their own
-applications across a Kanban board, where they can also add, edit and delete them.
-See the [roadmap](#roadmap).
+🚧 People sign up, log in and move their own applications across a Kanban board,
+where they can also add, edit and delete them. Applications that have been quiet for
+days show up above the board as a reminder to follow up. See the [roadmap](#roadmap).
 
 ## Tech stack
 
@@ -194,6 +194,11 @@ An application has:
   the statuses it can move to next, in pipeline order (`[]` for a final
   status). It is computed from the pipeline below, not stored. Clients can use
   it to offer only valid moves; the API still answers `409` to any other move.
+- **Follow-up:** `followUpAt` (`YYYY-MM-DD` or `null`), the day to follow up on it. The
+  API sets it on creation and on every status change: 7 days in `APPLIED`, 5 in the
+  later stages, `null` in `WISHLIST` and the final statuses. `PATCH /applications/:id`
+  can postpone it or clear it with `null`; in a status without follow-up a date answers
+  `409` ([ADR 0007](docs/adr/0007-follow-up-reminders.md)).
 
 `status` is one of `WISHLIST`, `APPLIED`, `SCREENING`, `TECHNICAL_INTERVIEW`,
 `FINAL_INTERVIEW`, `OFFER`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`. It is set on
@@ -255,7 +260,7 @@ Run from the repository root:
 - [x] **Phase 1 — Applications CRUD:** company, role, link, date, notes (PostgreSQL + Prisma, REST API, validation, Repository pattern)
 - [x] **Phase 2 — Pipeline:** Applied → Interview → Offer / Rejected (State pattern, status history, Kanban board)
 - [x] **Phase 3 — Users:** sign up, log in, private data (JWT, guards, password hashing)
-- [ ] **Phase 4 — Reminders:** follow-up notifications (scheduled jobs, domain events)
+- [ ] **Phase 4 — Reminders:** follow-up reminders on the board (done), by email with a scheduled job (after the deploy)
 - [ ] **Phase 5 — Insights:** response rate, time per stage (aggregations, charts, caching)
 - [ ] **Phase 6 — Deploy:** Docker images and a public demo
 

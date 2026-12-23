@@ -31,6 +31,7 @@ export class InMemoryApplicationsRepository extends ApplicationsRepository {
       contactName: null,
       contactEmail: null,
       source: null,
+      followUpAt: null,
       ...data,
       id: randomUUID(),
       createdAt: now,
@@ -58,9 +59,16 @@ export class InMemoryApplicationsRepository extends ApplicationsRepository {
     return Promise.resolve(application ? { ...application } : null);
   }
 
-  update(ownerId: string, id: string, changes: ApplicationChanges): Promise<Application | null> {
+  update(
+    ownerId: string,
+    id: string,
+    changes: ApplicationChanges,
+    expectedStatus?: ApplicationStatus,
+  ): Promise<Application | null> {
     const current = this.owned(ownerId, id);
-    if (!current) return Promise.resolve(null);
+    if (!current || (expectedStatus && current.status !== expectedStatus)) {
+      return Promise.resolve(null);
+    }
 
     const updated: Application = { ...current, ...changes, updatedAt: new Date() };
     this.applications.set(id, updated);
@@ -79,12 +87,13 @@ export class InMemoryApplicationsRepository extends ApplicationsRepository {
     id: string,
     from: ApplicationStatus,
     to: ApplicationStatus,
+    followUpAt: string | null = null,
   ): Promise<Application | null> {
     const current = this.owned(ownerId, id);
     if (!current || current.status !== from) return Promise.resolve(null);
 
     const now = new Date();
-    const updated: Application = { ...current, status: to, updatedAt: now };
+    const updated: Application = { ...current, status: to, followUpAt, updatedAt: now };
     this.applications.set(id, updated);
     this.history.get(id)?.push(statusChange(id, from, to, now));
     return Promise.resolve({ ...updated });

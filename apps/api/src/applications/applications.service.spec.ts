@@ -147,6 +147,92 @@ describe('ApplicationsService', () => {
     await expect(service.findAll(OWNER)).resolves.toEqual([]);
   });
 
+  describe('follow-up date', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T15:00:00.000Z') });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it.each([
+      ['WISHLIST', null],
+      ['APPLIED', '2026-12-08'], // 7 days after applying
+      ['SCREENING', '2026-12-25'], // 5 days from today
+      ['TECHNICAL_INTERVIEW', '2026-12-25'],
+      ['FINAL_INTERVIEW', '2026-12-25'],
+      ['OFFER', '2026-12-25'],
+      ['ACCEPTED', null],
+      ['REJECTED', null],
+      ['WITHDRAWN', null],
+    ] as const)('of an application created as %s is %s', async (status, followUpAt) => {
+      const created = await service.create(OWNER, newApplication({ status }));
+
+      expect(created.followUpAt).toBe(followUpAt);
+    });
+
+    it('starts again from today on every status change and ends with the pipeline', async () => {
+      const { id } = await service.create(OWNER, newApplication({ status: 'WISHLIST' }));
+
+      expect((await service.changeStatus(OWNER, id, 'APPLIED')).followUpAt).toBe('2026-12-27');
+      expect((await service.changeStatus(OWNER, id, 'OFFER')).followUpAt).toBe('2026-12-25');
+      expect((await service.changeStatus(OWNER, id, 'ACCEPTED')).followUpAt).toBeNull();
+    });
+
+    it('follows a corrected application date while in APPLIED', async () => {
+      const { id } = await service.create(OWNER, newApplication());
+
+      const updated = await service.update(OWNER, id, { appliedAt: '2026-12-15' });
+
+      expect(updated.followUpAt).toBe('2026-12-22');
+    });
+
+    it('ignores the application date in later stages', async () => {
+      const { id } = await service.create(OWNER, newApplication({ status: 'SCREENING' }));
+
+      const updated = await service.update(OWNER, id, { appliedAt: '2026-12-15' });
+
+      expect(updated).toMatchObject({ appliedAt: '2026-12-15', followUpAt: '2026-12-25' });
+    });
+
+    it('can be postponed, and other edits keep it', async () => {
+      const { id } = await service.create(OWNER, newApplication());
+
+      await service.update(OWNER, id, { followUpAt: '2026-12-27' });
+      const updated = await service.update(OWNER, id, { notes: 'x', appliedAt: '2026-12-01' });
+
+      expect(updated.followUpAt).toBe('2026-12-27');
+    });
+
+    it.each(['WISHLIST', 'REJECTED'] as const)('cannot be set in %s', async (status) => {
+      const { id } = await service.create(OWNER, newApplication({ status }));
+
+      await expect(service.update(OWNER, id, { followUpAt: '2026-12-27' })).rejects.toThrow(
+        new ConflictException(`An application in ${status} has no follow-up`),
+      );
+      expect((await service.findOne(OWNER, id)).followUpAt).toBeNull();
+    });
+
+    it('is not set when another request changed the status first', async () => {
+      class RacedRepository extends InMemoryApplicationsRepository {
+        override async update(...args: Parameters<InMemoryApplicationsRepository['update']>) {
+          await super.changeStatus(args[0], args[1], 'APPLIED', 'REJECTED');
+          return super.update(...args);
+        }
+      }
+      service = new ApplicationsService(new RacedRepository());
+      const { id } = await service.create(OWNER, newApplication());
+
+      await expect(service.update(OWNER, id, { followUpAt: '2026-12-27' })).rejects.toThrow(
+        ConflictException,
+      );
+      expect(await service.findOne(OWNER, id)).toMatchObject({
+        status: 'REJECTED',
+        followUpAt: null,
+      });
+    });
+  });
+
   it('removes an application', async () => {
     const created = await service.create(OWNER, newApplication());
 

@@ -37,18 +37,21 @@ const ERROR_BODY: Record<string, string> = {
   'Email already registered': 'Log in instead, or use another email.',
 };
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** The API (IsEmail) needs a top-level domain of at least two letters. */
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/;
+const EMAIL_ERROR = 'Enter an email like name@example.com';
 const PASSWORD_HINT = 'At least 8 characters. A short sentence is easy to remember.';
 
 function validate(mode: Mode, email: string, password: string): FieldErrors {
+  const emailError = EMAIL_PATTERN.test(email) ? undefined : EMAIL_ERROR;
   if (mode === 'login') {
     return {
-      email: email ? undefined : 'Enter your email',
+      email: email ? emailError : 'Enter your email',
       password: password ? undefined : 'Enter your password',
     };
   }
   return {
-    email: EMAIL_PATTERN.test(email) ? undefined : 'Enter an email like name@example.com',
+    email: emailError,
     password: password.length >= 8 ? undefined : 'Use at least 8 characters',
   };
 }

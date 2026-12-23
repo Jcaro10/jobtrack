@@ -151,6 +151,17 @@ describe('auth screen', () => {
     expect(api.calls('POST', '/api/auth/login')).toBe(0);
   });
 
+  it('rejects a login email the API would refuse without calling it', async () => {
+    const { api, user } = await renderSignedOut();
+
+    await user.type(emailField(), 'ana@gmail.c');
+    await user.type(passwordField(), ACCOUNT.password);
+    await user.click(submit('Log in'));
+
+    expect(emailField()).toHaveAccessibleDescription('Enter an email like name@example.com');
+    expect(api.calls('POST', '/api/auth/login')).toBe(0);
+  });
+
   it('shows and hides the password with a pressed toggle', async () => {
     const { user } = await renderSignedOut();
     const toggle = screen.getByRole('button', { name: 'Show' });
@@ -199,6 +210,17 @@ describe('auth screen', () => {
       expect(screen.getByText('Use at least 8 characters')).toBeInTheDocument();
       expect(emailField()).toHaveAttribute('aria-invalid', 'true');
       expect(passwordField()).toHaveAttribute('aria-invalid', 'true');
+      expect(emailField()).toHaveAccessibleDescription('Enter an email like name@example.com');
+      expect(api.calls('POST', '/api/auth/register')).toBe(0);
+    });
+
+    it('rejects an email with a one-letter top-level domain, like the API does', async () => {
+      const { api, user } = await renderRegister();
+
+      await user.type(emailField(), 'ana@gmail.c');
+      await user.type(passwordField(), 'a long enough password');
+      await user.click(submit('Create account'));
+
       expect(emailField()).toHaveAccessibleDescription('Enter an email like name@example.com');
       expect(api.calls('POST', '/api/auth/register')).toBe(0);
     });

@@ -44,7 +44,75 @@
   align-items: start;
 }
 
-/* Only gets focus from code, after a card is deleted: it is not a control. */
+/* Reminders above the board */
+.follow-ups {
+  margin: 0 var(--sp-5) var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--st-offer-fg);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font-size: var(--fs-sm);
+  line-height: 18px;
+}
+
+.follow-ups h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-md);
+  line-height: 20px;
+}
+
+.follow-ups .count {
+  margin-left: 0;
+  background: var(--st-offer-bg);
+  color: var(--st-offer-fg);
+}
+
+/* Long lists scroll, so the board stays in view. */
+.follow-ups ul {
+  max-height: 176px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.follow-ups li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-4);
+  padding: 6px 4px;
+}
+
+.follow-ups li + li {
+  border-top: 1px solid var(--border);
+}
+
+.follow-up-job {
+  flex: 1 1 240px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.follow-up-due {
+  color: var(--text-muted);
+}
+
+.follow-up-actions {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.follow-up-error {
+  flex-basis: 100%;
+  color: var(--danger);
+}
+
+/* Only gets focus from code, when the focused control is gone: it is not a control. */
 .layout:focus {
   outline: none;
 }
@@ -625,7 +693,8 @@
   }
 
   .banner,
-  .board-error {
+  .board-error,
+  .follow-ups {
     margin: 0 var(--sp-3) var(--sp-2);
   }
 

@@ -40,6 +40,7 @@ export function anApplication(overrides: Partial<Application> = {}): Application
     contactName: null,
     contactEmail: null,
     source: null,
+    followUpAt: null,
     createdAt: '2026-12-01T10:00:00.000Z',
     updatedAt: '2026-12-01T10:00:00.000Z',
     allowedNext: ALLOWED_NEXT[status],

@@ -41,6 +41,8 @@ export interface Application {
   contactName: string | null;
   contactEmail: string | null;
   source: ApplicationSource | null;
+  /** Day to follow up on it, `YYYY-MM-DD`. The API sets it; `null` when no answer is expected. */
+  followUpAt: string | null;
   createdAt: string;
   updatedAt: string;
   /** Statuses the API allows next, in pipeline order; empty for a final status. */
@@ -48,14 +50,16 @@ export interface Application {
 }
 
 type RequiredField = 'company' | 'position' | 'status' | 'appliedAt';
-type ServerField = 'id' | 'createdAt' | 'updatedAt' | 'allowedNext';
+type ServerField = 'id' | 'createdAt' | 'updatedAt' | 'allowedNext' | 'followUpAt';
 
 /** Body of `POST /applications`. */
 export type NewApplication = Pick<Application, RequiredField> &
   Partial<Omit<Application, RequiredField | ServerField>>;
 
 /** Body of `PATCH /applications/:id`: `null` clears an optional field. */
-export type ApplicationChanges = Partial<Omit<NewApplication, 'status'>>;
+export type ApplicationChanges = Partial<
+  Omit<NewApplication, 'status'> & Pick<Application, 'followUpAt'>
+>;
 
 export interface StatusChange {
   id: string;

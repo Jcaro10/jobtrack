@@ -73,11 +73,12 @@ export function DetailDialog({ application, onClose, onMove, onDeleted }: Detail
     }
   };
 
-  const { jobUrl, workMode, source } = application;
+  const { jobUrl, workMode, source, followUpAt } = application;
   const facts: [string, ReactNode][] = [
     ['Position', application.position],
     ['Status', STATUS_LABEL[application.status]],
     ['Date', dateLabel(application.status, application.appliedAt)],
+    ['Follow up', followUpAt && formatDate(followUpAt)],
     [
       'Job link',
       jobUrl && (

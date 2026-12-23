@@ -41,6 +41,31 @@ describe('API client session handling', () => {
     expect(expired).not.toHaveBeenCalled();
   });
 
+  it('waits for a refresh in progress in another tab before sending its own', async () => {
+    const api = fakeApi([]);
+    api.setSession({ access: false, refresh: 'ok' });
+    // jsdom has no Web Locks: a minimal exclusive queue, shared by both "tabs".
+    let queue: Promise<unknown> = Promise.resolve();
+    const request = (_name: string, task: () => Promise<unknown>) => (queue = queue.then(task));
+    vi.stubGlobal('navigator', { locks: { request } });
+    // Each tab loads its own copy of the module, so they share no in-memory state.
+    vi.resetModules();
+    const tabA = await import('./http');
+    vi.resetModules();
+    const tabB = await import('./http');
+    const release = api.holdNext('POST', '/api/auth/refresh');
+
+    const first = tabA.refreshSession();
+    const second = tabB.refreshSession();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(api.calls('POST', '/api/auth/refresh')).toBe(1);
+
+    release();
+    expect(await first).not.toBeNull();
+    expect(await second).not.toBeNull();
+    expect(api.calls('POST', '/api/auth/refresh')).toBe(2);
+  });
+
   it('reports the session as expired when the refresh fails, without retrying', async () => {
     const api = fakeApi([]);
     api.setSession({ access: false, refresh: 'invalid' });

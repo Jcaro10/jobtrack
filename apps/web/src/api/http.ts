@@ -48,12 +48,22 @@ async function errorMessage(response: Response): Promise<string> {
 let refreshing: Promise<User | null> | null = null;
 
 /**
+ * Tabs share the session cookies but not `refreshing`, so a Web Lock makes them take
+ * turns: the next tab sends the cookie the previous one just renewed. Browsers only
+ * offer Web Locks on HTTPS and localhost; elsewhere tabs are not coordinated.
+ */
+function oneTabAtATime<T>(task: () => Promise<T>): Promise<T> {
+  const locks = navigator.locks as LockManager | undefined;
+  return locks ? locks.request('jobtrack-refresh', task) : task();
+}
+
+/**
  * Asks the API for a new access cookie. Single-flight: callers that arrive while a
  * refresh is in progress share it, because the API treats two refreshes with the
  * same token as theft and ends the session (ADR 0006). Resolves to `null` on failure.
  */
 export function refreshSession(): Promise<User | null> {
-  refreshing ??= request<User>('/auth/refresh', { method: 'POST' })
+  refreshing ??= oneTabAtATime(() => request<User>('/auth/refresh', { method: 'POST' }))
     .catch(() => null)
     .finally(() => {
       refreshing = null;

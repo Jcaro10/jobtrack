@@ -33,7 +33,7 @@ API through a same-origin proxy (`/api`, ADR 0005), so cookies work without CORS
   user must log in again. Logout revokes the family and clears both cookies.
   Consequence: a client must send one refresh at a time; two concurrent refreshes
   with the same token count as reuse and end the session (the web app serializes
-  them).
+  them, across tabs too, with a Web Lock).
 - **CSRF:** `SameSite=Strict` cookies are never sent on cross-site requests, so
   another site cannot make the browser act as the user. No CSRF token for now.
 - **Ownership:** `applications.user_id` is required (`ON DELETE CASCADE`). Every

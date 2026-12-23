@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { login, register, type User } from '../api/auth';
 import { ApiError } from '../api/http';
+import { EMAIL_ERROR, EMAIL_PATTERN } from '../email';
 import { Logo } from './Logo';
 import { PitchPreview } from './PitchPreview';
 
@@ -37,9 +38,6 @@ const ERROR_BODY: Record<string, string> = {
   'Email already registered': 'Log in instead, or use another email.',
 };
 
-/** The API (IsEmail) needs a top-level domain of at least two letters. */
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/;
-const EMAIL_ERROR = 'Enter an email like name@example.com';
 const PASSWORD_HINT = 'At least 8 characters. A short sentence is easy to remember.';
 
 function validate(mode: Mode, email: string, password: string): FieldErrors {

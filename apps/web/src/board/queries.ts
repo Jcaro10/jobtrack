@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   changeStatus,
+  createApplication,
   fetchApplications,
   fetchStatusHistory,
   type Application,
@@ -17,6 +18,21 @@ export function useApplications() {
 
 export function useStatusHistory(id: string) {
   return useQuery({ queryKey: historyKey(id), queryFn: () => fetchStatusHistory(id) });
+}
+
+/** Creates an application; the card shows at once and the refetch puts it in order. */
+export function useCreateApplication() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createApplication,
+    onSuccess: (created) => {
+      queryClient.setQueryData<Application[]>(
+        applicationsKey,
+        (list) => list && [created, ...list],
+      );
+      void queryClient.invalidateQueries({ queryKey: applicationsKey, exact: true });
+    },
+  });
 }
 
 interface Move {

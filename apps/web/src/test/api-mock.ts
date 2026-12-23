@@ -196,6 +196,12 @@ export function fakeApi(initial: Application[]): FakeApi {
       return json(200, applications);
     }
 
+    if (method === 'POST' && url === '/api/applications') {
+      const created = anApplication(JSON.parse(String(init?.body)) as Partial<Application>);
+      applications = [created, ...applications];
+      return json(201, created);
+    }
+
     const history = url.match(/^\/api\/applications\/([^/]+)\/status-history$/);
     if (method === 'GET' && history) return json(200, histories.get(history[1]) ?? []);
 

@@ -1,7 +1,14 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import type { Application, ApplicationStatus } from '../api/applications';
 import { useStatusHistory } from './queries';
-import { STATUS_LABEL, dateLabel, formatDate, isFinalStatus } from './statuses';
+import {
+  SOURCE_LABEL,
+  STATUS_LABEL,
+  WORK_MODE_LABEL,
+  dateLabel,
+  formatDate,
+  isFinalStatus,
+} from './statuses';
 
 const FOCUSABLE = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
@@ -45,13 +52,25 @@ export function DetailDialog({ application, onClose, onMove }: DetailDialogProps
     }
   };
 
-  const facts: [string, string | null][] = [
+  const { jobUrl, workMode, source } = application;
+  const facts: [string, ReactNode][] = [
     ['Position', application.position],
     ['Status', STATUS_LABEL[application.status]],
     ['Date', dateLabel(application.status, application.appliedAt)],
+    [
+      'Job link',
+      jobUrl && (
+        <a href={jobUrl} target="_blank" rel="noreferrer">
+          {jobUrl}
+        </a>
+      ),
+    ],
     ['Location', application.location],
+    ['Work mode', workMode && WORK_MODE_LABEL[workMode]],
     ['Salary', application.salaryRange],
+    ['Source', source && SOURCE_LABEL[source]],
     ['Contact', application.contactName],
+    ['Email', application.contactEmail],
     ['Notes', application.notes],
   ];
 

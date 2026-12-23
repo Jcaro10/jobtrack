@@ -4,6 +4,7 @@ import { fetchMe, logout, refreshSession, type User } from './api/auth';
 import { ApiError, onSessionExpired } from './api/http';
 import { AuthScreen } from './auth/AuthScreen';
 import { Logo } from './auth/Logo';
+import { AddApplication } from './board/AddApplication';
 import { Board } from './board/Board';
 
 type Session =
@@ -97,6 +98,7 @@ function App() {
           <p>Track your job applications from first contact to offer.</p>
         </div>
         <div className="account">
+          <AddApplication />
           <span className="who">
             <span className="visually-hidden">Signed in as </span>
             {session.user.email}

@@ -313,6 +313,41 @@
   color: var(--accent);
 }
 
+.btn-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  color: #fff;
+  filter: brightness(0.92);
+}
+
+.btn-primary[aria-disabled='true'] {
+  opacity: 0.75;
+  cursor: progress;
+}
+
+.btn-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.btn-danger:hover {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+/* Same height as "Log out", next to it in the header. */
+.add-application {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--sp-4);
+  font-size: inherit;
+}
+
 .icon-btn {
   width: 32px;
   height: 32px;
@@ -401,6 +436,121 @@
 
 .facts dd {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.facts a {
+  color: var(--accent);
+}
+
+/* Add application form */
+.form-dialog {
+  box-sizing: border-box;
+  width: min(600px, calc(100% - 32px));
+  padding: 0;
+  border: 0;
+  color: var(--text);
+}
+
+.form-dialog::backdrop {
+  background: rgba(17, 24, 39, 0.32); /* --scrim: older browsers do not inherit it here */
+}
+
+.app-form {
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5) var(--sp-5);
+  font-size: var(--fs-md);
+  line-height: 20px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4);
+}
+
+.field.is-wide {
+  grid-column: 1 / -1;
+}
+
+.field label {
+  display: block;
+  margin-bottom: var(--sp-1);
+  font-weight: 600;
+}
+
+.field input,
+.field select,
+.field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px var(--sp-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-lg);
+  line-height: 24px;
+}
+
+.field textarea {
+  display: block;
+  resize: vertical;
+}
+
+.field [aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.field-error {
+  margin-top: var(--sp-1);
+  color: var(--danger);
+  font-size: var(--fs-xs);
+  line-height: 16px;
+}
+
+.app-form summary {
+  width: fit-content;
+  padding: var(--sp-1) 0;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-form details[open] summary {
+  margin-bottom: var(--sp-3);
+}
+
+.form-error {
+  display: grid;
+  padding: var(--sp-3);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--r-md);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
+.form-actions p {
+  margin: 0 auto 0 0;
+  font-weight: 600;
+}
+
+.form-actions .btn {
+  min-height: 44px;
+  padding: 0 var(--sp-4);
+  font-size: var(--fs-md);
 }
 
 .moves {
@@ -463,6 +613,10 @@
 
   .dialog-body {
     grid-template-columns: 1fr;
+  }
+
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .pane + .pane {

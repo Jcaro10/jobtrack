@@ -202,6 +202,23 @@ export function fakeApi(initial: Application[]): FakeApi {
       return json(201, created);
     }
 
+    const one = url.match(/^\/api\/applications\/([^/]+)$/);
+    if (one && (method === 'PATCH' || method === 'DELETE')) {
+      const stored = applications.find((application) => application.id === one[1]);
+      if (!stored) return json(404, { statusCode: 404, message: 'Not found' });
+      const others = applications.filter((application) => application !== stored);
+      if (method === 'DELETE') {
+        applications = others;
+        return new Response(null, { status: 204 });
+      }
+      const updated = {
+        ...stored,
+        ...(JSON.parse(String(init?.body)) as Partial<Application>),
+      };
+      applications = [updated, ...others];
+      return json(200, updated);
+    }
+
     const history = url.match(/^\/api\/applications\/([^/]+)\/status-history$/);
     if (method === 'GET' && history) return json(200, histories.get(history[1]) ?? []);
 

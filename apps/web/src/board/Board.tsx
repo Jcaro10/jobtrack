@@ -46,6 +46,7 @@ export function Board() {
   const applications = useApplications();
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [deleted, setDeleted] = useState('');
   const [moveError, setMoveError] = useState<MoveError | null>(null);
   const changeStatus = useChangeStatus((application, error) =>
     setMoveError({
@@ -154,7 +155,12 @@ export function Board() {
           </button>
         </div>
       )}
+      <span className="visually-hidden" aria-live="polite">
+        {deleted}
+      </span>
       <main
+        id="board"
+        tabIndex={-1}
         className={`layout${dragged ? ' is-dragging' : ''}`}
         aria-label="Applications by status"
       >
@@ -183,7 +189,12 @@ export function Board() {
         )}
       </DragOverlay>
       {selected && (
-        <DetailDialog application={selected} onClose={() => setSelectedId(null)} onMove={move} />
+        <DetailDialog
+          application={selected}
+          onClose={() => setSelectedId(null)}
+          onMove={move}
+          onDeleted={({ company }) => setDeleted(`Deleted ${company}.`)}
+        />
       )}
     </DndContext>
   );

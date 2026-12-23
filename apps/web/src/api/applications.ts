@@ -54,6 +54,9 @@ type ServerField = 'id' | 'createdAt' | 'updatedAt' | 'allowedNext';
 export type NewApplication = Pick<Application, RequiredField> &
   Partial<Omit<Application, RequiredField | ServerField>>;
 
+/** Body of `PATCH /applications/:id`: `null` clears an optional field. */
+export type ApplicationChanges = Partial<Omit<NewApplication, 'status'>>;
+
 export interface StatusChange {
   id: string;
   applicationId: string;
@@ -69,6 +72,14 @@ export function fetchApplications(): Promise<Application[]> {
 
 export function createApplication(data: NewApplication): Promise<Application> {
   return request('/applications', { method: 'POST', body: JSON.stringify(data) });
+}
+
+export function updateApplication(id: string, changes: ApplicationChanges): Promise<Application> {
+  return request(`/applications/${id}`, { method: 'PATCH', body: JSON.stringify(changes) });
+}
+
+export function deleteApplication(id: string): Promise<void> {
+  return request(`/applications/${id}`, { method: 'DELETE' });
 }
 
 export function fetchStatusHistory(id: string): Promise<StatusChange[]> {

@@ -21,6 +21,11 @@ export class ApiError extends Error {
   }
 }
 
+/** What to tell the user: the API's own message, or that it could not be reached. */
+export function errorText(error: unknown): string {
+  return error instanceof ApiError ? error.message : "Couldn't reach JobTrack. Try again.";
+}
+
 /** One request, no session handling. Empty answers (such as `204`) resolve to `undefined`. */
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, {

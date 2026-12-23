@@ -16,9 +16,8 @@ decisions.
 ## Status
 
 🚧 **Phase 3 — Users** is done: people sign up, log in and move their own
-applications across a Kanban board, where they can also add new ones. Editing and
-deleting applications is only available through the API for now. See the
-[roadmap](#roadmap).
+applications across a Kanban board, where they can also add, edit and delete them.
+See the [roadmap](#roadmap).
 
 ## Tech stack
 

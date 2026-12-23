@@ -1,4 +1,4 @@
-import type { NewApplication } from '../api/applications';
+import type { Application, ApplicationChanges, NewApplication } from '../api/applications';
 import { EMAIL_ERROR, EMAIL_PATTERN } from '../email';
 
 /** What the form fields hold: always text, empty when not filled in. */
@@ -34,6 +34,29 @@ export function emptyForm(): FormValues {
   };
 }
 
+export function toFormValues(application: Application): FormValues {
+  return {
+    company: application.company,
+    position: application.position,
+    status: application.status,
+    appliedAt: application.appliedAt,
+    jobUrl: application.jobUrl ?? '',
+    location: application.location ?? '',
+    workMode: application.workMode ?? '',
+    salaryRange: application.salaryRange ?? '',
+    source: application.source ?? '',
+    contactName: application.contactName ?? '',
+    contactEmail: application.contactEmail ?? '',
+    notes: application.notes ?? '',
+  };
+}
+
+/** Whether any field under "More details" is filled in. */
+export function hasDetails(values: FormValues): boolean {
+  const { location, workMode, salaryRange, source, contactName, contactEmail, notes } = values;
+  return [location, workMode, salaryRange, source, contactName, contactEmail, notes].some(Boolean);
+}
+
 /** The user's calendar day; `toISOString` would give the UTC one. */
 function today(): string {
   const now = new Date();
@@ -67,4 +90,13 @@ export function toNewApplication(values: FormValues): NewApplication {
     .filter(([, value]) => value);
   // `validate` guarantees the required fields; the selects only offer valid options.
   return Object.fromEntries(filled) as unknown as NewApplication;
+}
+
+/** Only the fields the user changed, so an edit never overwrites the others. */
+export function toChanges(initial: FormValues, values: FormValues): ApplicationChanges {
+  const changed = Object.entries(values)
+    .filter(([field, value]) => value !== initial[field as keyof FormValues])
+    .map(([field, value]) => [field, value.trim() || null]);
+  // `validate` guarantees the required fields are not empty; the form does not edit the status.
+  return Object.fromEntries(changed) as ApplicationChanges;
 }

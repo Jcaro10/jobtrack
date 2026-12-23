@@ -1,0 +1,134 @@
+.insights {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4);
+  width: 100%;
+  max-width: 1040px;
+  padding: var(--sp-1) var(--sp-5) 64px;
+  align-items: start;
+}
+
+/* Only the two detail cards share a row. */
+.insights > :not(.insight-stages, .insight-sources) {
+  grid-column: 1 / -1;
+}
+
+.insights > .board-error {
+  margin: 0;
+}
+
+.insights-total,
+.insights-empty h2 {
+  margin: 0;
+  font-size: var(--fs-xl);
+  line-height: 28px;
+}
+
+.insights-empty p {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-md);
+  color: var(--text-muted);
+}
+
+.insights-note {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-xs);
+  line-height: 18px;
+  color: var(--text-muted);
+}
+
+.insight-card {
+  padding: var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  font-size: var(--fs-sm);
+  line-height: 20px;
+}
+
+.insight-card h3 {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-md);
+}
+
+.insight-card ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.insight-card li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 6px 0;
+}
+
+.insight-label {
+  flex: none;
+  width: 144px;
+}
+
+.insight-bar {
+  flex: 1;
+  min-width: 0;
+  height: 12px;
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  background: var(--surface-sunken);
+}
+
+.insight-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.insight-card b {
+  font-variant-numeric: tabular-nums;
+}
+
+.insight-bar + b {
+  width: 40px;
+  text-align: right;
+}
+
+.insight-detail {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.insight-bar ~ .insight-detail {
+  width: 72px;
+}
+
+@media (max-width: 900px) {
+  .insights {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--sp-1) var(--sp-3) var(--sp-6);
+  }
+}
+
+/* The bar goes under its label and numbers. */
+@media (max-width: 640px) {
+  .insight-card li {
+    flex-wrap: wrap;
+    gap: 2px var(--sp-2);
+  }
+
+  .insight-label {
+    flex: 1;
+    width: auto;
+  }
+
+  .insight-bar {
+    order: 1;
+    flex: 1 1 100%;
+  }
+
+  .insight-bar + b,
+  .insight-bar ~ .insight-detail {
+    width: auto;
+  }
+}

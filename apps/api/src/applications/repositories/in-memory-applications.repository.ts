@@ -4,6 +4,7 @@ import type {
   ApplicationChanges,
   ApplicationStatus,
   NewApplication,
+  ApplicationTimeline,
   StatusChange,
 } from '../application.js';
 import { ApplicationsRepository } from './applications.repository.js';
@@ -102,6 +103,14 @@ export class InMemoryApplicationsRepository extends ApplicationsRepository {
   findStatusHistory(ownerId: string, id: string): Promise<StatusChange[] | null> {
     const changes = this.owned(ownerId, id) ? this.history.get(id) : undefined;
     return Promise.resolve(changes ? changes.map((change) => ({ ...change })) : null);
+  }
+
+  async findTimelines(ownerId: string): Promise<ApplicationTimeline[]> {
+    return (await this.findAll(ownerId)).map(({ id, source, appliedAt }) => ({
+      source,
+      appliedAt,
+      changes: this.history.get(id)!.map(({ to, changedAt }) => ({ to, changedAt })),
+    }));
   }
 }
 

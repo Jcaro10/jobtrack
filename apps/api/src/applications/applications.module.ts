@@ -11,5 +11,6 @@ import { PrismaApplicationsRepository } from './repositories/prisma-applications
     // Whoever asks for ApplicationsRepository receives the Prisma implementation.
     { provide: ApplicationsRepository, useClass: PrismaApplicationsRepository },
   ],
+  exports: [ApplicationsRepository],
 })
 export class ApplicationsModule {}

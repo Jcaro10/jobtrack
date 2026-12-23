@@ -10,6 +10,7 @@ import type {
   ApplicationChanges,
   ApplicationStatus,
   NewApplication,
+  ApplicationTimeline,
   StatusChange,
 } from '../application.js';
 import { ApplicationsRepository, OwnerNotFoundError } from './applications.repository.js';
@@ -126,6 +127,25 @@ export class PrismaApplicationsRepository extends ApplicationsRepository {
       select: { statusChanges: { orderBy: { sequence: 'asc' } } },
     });
     return application ? application.statusChanges.map(toStatusChange) : null;
+  }
+
+  async findTimelines(ownerId: string): Promise<ApplicationTimeline[]> {
+    const rows = await this.prisma.application.findMany({
+      where: { userId: ownerId },
+      select: {
+        source: true,
+        appliedAt: true,
+        statusChanges: {
+          select: { toStatus: true, changedAt: true },
+          orderBy: { sequence: 'asc' },
+        },
+      },
+    });
+    return rows.map(({ source, appliedAt, statusChanges }) => ({
+      source,
+      appliedAt: toDay(appliedAt),
+      changes: statusChanges.map(({ toStatus, changedAt }) => ({ to: toStatus, changedAt })),
+    }));
   }
 }
 

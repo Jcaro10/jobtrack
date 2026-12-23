@@ -1,0 +1,396 @@
+/* Log in / Create account — visual spec: design/auth/02-split-pitch.html */
+
+/* DOM order is form (main) first, preview (aside) second, so reading and keyboard
+   order start at the form; the grid only moves the preview to the left visually. */
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100vh;
+  font-size: var(--fs-md);
+  line-height: 20px;
+}
+
+.auth-main {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-6) var(--sp-5);
+  background: var(--surface);
+}
+
+.auth-form {
+  width: 100%;
+  max-width: 400px;
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-5);
+  font-size: var(--fs-lg);
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.logo {
+  flex: none;
+}
+
+.auth-form h1 {
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-xl);
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.auth-lead {
+  margin: 0 0 var(--sp-5);
+  color: var(--text-muted);
+}
+
+.auth-notice {
+  display: flex;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+  padding: var(--sp-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--surface-sunken);
+  color: var(--text);
+}
+
+.auth-notice.is-error {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.auth-notice svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.auth-notice strong {
+  display: block;
+  font-weight: 600;
+}
+
+.auth-fields {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.auth-fields label {
+  display: block;
+  margin-bottom: var(--sp-1);
+  font-weight: 600;
+}
+
+.auth-fields input {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 10px var(--sp-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-lg);
+  line-height: 24px;
+}
+
+.auth-fields input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.auth-hint {
+  display: block;
+  margin-top: var(--sp-1);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  line-height: 16px;
+}
+
+.auth-field-error {
+  display: flex;
+  gap: var(--sp-1);
+  margin-top: var(--sp-1);
+  color: var(--danger);
+  font-size: var(--fs-xs);
+  line-height: 16px;
+}
+
+.auth-password {
+  position: relative;
+}
+
+.auth-password input {
+  padding-right: 72px;
+}
+
+.auth-reveal {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  height: 36px;
+  min-width: 60px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.auth-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-submit[aria-disabled='true'] {
+  opacity: 0.75;
+  cursor: progress;
+}
+
+.auth-spinner {
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: auth-spin 800ms linear infinite;
+}
+
+@keyframes auth-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.auth-switch {
+  margin: var(--sp-5) 0 0;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.auth a {
+  color: var(--accent);
+}
+
+.auth-privacy {
+  margin: var(--sp-4) 0 0;
+  text-align: center;
+  color: var(--text-subtle);
+  font-size: var(--fs-xs);
+  line-height: 16px;
+}
+
+/* Preview side */
+.auth-pitch {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--sp-6);
+  padding: var(--sp-6);
+  border-right: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.auth-pitch h2 {
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-xl);
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.auth-pitch-lead {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.tone-applied {
+  --tone-fg: var(--st-applied-fg);
+  --tone-bg: var(--st-applied-bg);
+}
+
+.tone-technical {
+  --tone-fg: var(--st-technical-fg);
+  --tone-bg: var(--st-technical-bg);
+}
+
+.tone-offer {
+  --tone-fg: var(--st-offer-fg);
+  --tone-bg: var(--st-offer-bg);
+}
+
+.auth-mini-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+  max-width: 640px;
+}
+
+.auth-mini-col {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-top: 3px solid var(--tone-fg);
+  border-radius: var(--r-lg);
+  background: var(--surface-sunken);
+}
+
+.auth-mini-col-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  color: var(--tone-fg);
+  font-size: var(--fs-sm);
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.auth-mini-count {
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+  font-size: var(--fs-xs);
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.auth-mini-card {
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--sh-card);
+}
+
+.auth-mini-card b {
+  display: block;
+  font-weight: 600;
+}
+
+.auth-mini-card span {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: 18px;
+}
+
+.auth-mini-card .auth-mini-date {
+  margin-top: var(--sp-1);
+  color: var(--text-subtle);
+  font-size: var(--fs-xs);
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.auth-values {
+  display: grid;
+  gap: var(--sp-3);
+  max-width: 520px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-values li {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.auth-values svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--valid);
+}
+
+.auth-strip {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-spinner {
+    animation: none;
+    border-top-color: rgba(255, 255, 255, 0.5);
+  }
+}
+
+@media (max-width: 1100px) {
+  .auth-mini-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .auth-mini-col.tone-offer {
+    display: none;
+  }
+}
+
+/* Below 900px the preview collapses to a compact strip above the form. It stays
+   second in the DOM, so screen readers and Tab still reach the form first. */
+@media (max-width: 899px) {
+  .auth {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .auth-main {
+    grid-column: 1;
+    grid-row: 2;
+    place-items: start center;
+    padding: var(--sp-5) var(--sp-4);
+  }
+
+  .auth-pitch {
+    grid-row: 1;
+    gap: 0;
+    padding: var(--sp-3) var(--sp-4);
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .auth-pitch-full {
+    display: none;
+  }
+
+  .auth-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2);
+  }
+
+  .auth-strip p {
+    flex: 1 1 100%;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    line-height: 18px;
+  }
+
+  .auth-strip .auth-mini-count {
+    padding: 2px var(--sp-2);
+    border-radius: var(--r-sm);
+    font-weight: 600;
+  }
+}

@@ -16,7 +16,11 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
-    env: { DATABASE_URL: testDatabaseUrl },
+    env: {
+      DATABASE_URL: testDatabaseUrl,
+      // Tests sign and verify their own tokens; this value is never used outside tests.
+      JWT_ACCESS_SECRET: 'e2e-only-access-token-secret-not-for-production',
+    },
     globalSetup: ['./test/global-setup.ts'],
     // All files share one database, so they must not run at the same time.
     fileParallelism: false,

@@ -15,8 +15,9 @@ decisions.
 
 ## Status
 
-🚧 **Phase 1 — Applications CRUD.** The API can create, list, read, update and
-delete job applications stored in PostgreSQL. See the [roadmap](#roadmap).
+🚧 **Phase 3 — Users** is done: people sign up, log in and move their own
+applications across a Kanban board. Creating and editing applications is only
+available through the API for now. See the [roadmap](#roadmap).
 
 ## Tech stack
 
@@ -63,7 +64,11 @@ npm run dev:api   # API on http://localhost:3000
 npm run dev:web   # Web on http://localhost:5173
 ```
 
-Open http://localhost:5173 to see the Kanban board. In development the web app
+Open http://localhost:5173, create an account (or log in) and you land on your
+Kanban board; `Log out` is in the header. You stay signed in for 7 days on that
+browser: the session cookies are renewed automatically while you use the app, and
+if the session can no longer be renewed you are asked to log in again. The API
+needs `JWT_ACCESS_SECRET` first (see [Authentication](#authentication)). In development the web app
 calls relative `/api/...` URLs and Vite's proxy forwards them to the API (without
 the `/api` prefix), so the browser sees a single origin and the API needs no CORS
 setup. If port 3000 is taken, run the API elsewhere and point the proxy at it:
@@ -136,6 +141,39 @@ CI starts its own PostgreSQL service for them.
 
 ## API
 
+### Authentication
+
+Every route except the ones marked _public_ requires a session and answers
+`401 Authentication required` without one. Sessions live in two `HttpOnly`,
+`SameSite=Strict` cookies set by the API: `access_token` (a JWT, 15 minutes) and
+`refresh_token` (7 days, sent only to `/api/auth`, rotated on every use). Design and
+trade-offs: [ADR 0006](docs/adr/0006-authentication-and-ownership.md).
+
+| Method | Path             | Success                                                     |
+| ------ | ---------------- | ----------------------------------------------------------- |
+| `POST` | `/auth/register` | _public_ · `201` with `{id, email, createdAt}`, session set |
+| `POST` | `/auth/login`    | _public_ · `200` with the user, session set                 |
+| `POST` | `/auth/refresh`  | _public_ · `200` with the user, both cookies replaced       |
+| `POST` | `/auth/logout`   | _public_ · `204`, session revoked and cookies cleared       |
+| `GET`  | `/auth/me`       | `200` with the logged-in user                               |
+
+Register and login take `{"email": "...", "password": "..."}`; emails are
+case-insensitive and passwords have 8–128 characters (`400` otherwise). Errors:
+`409 Email already registered`, `401 Invalid email or password` (wrong password or
+unknown email alike), `401 Invalid refresh token` (missing, unknown, expired or
+reused; a reused token also ends every session that came from the same login).
+A client must send one refresh at a time: two concurrent refreshes with the same
+token count as reuse and end the session.
+
+The API needs `JWT_ACCESS_SECRET` in `apps/api/.env` (a long random string, e.g.
+`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`)
+and does not start without it.
+
+### Applications
+
+Applications are private: each one belongs to the user who created it, and
+another user's application answers `404`, exactly like one that does not exist.
+
 | Method   | Path                               | Success                                      |
 | -------- | ---------------------------------- | -------------------------------------------- |
 | `POST`   | `/applications`                    | `201` with the new application               |
@@ -187,7 +225,11 @@ optional field; the required fields can be changed but not set to `null`, and
 sending `status` returns `400`.
 
 ```bash
-curl -X POST http://localhost:3000/applications \
+# Log in once and keep the cookies in a file, then send them with every call
+curl -c cookies.txt -X POST http://localhost:3000/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"ana@example.com","password":"correct horse battery"}'
+curl -b cookies.txt -X POST http://localhost:3000/applications \
   -H 'Content-Type: application/json' \
   -d '{"company":"Acme","position":"Backend Developer","status":"APPLIED","appliedAt":"2026-12-01","workMode":"REMOTE"}'
 ```
@@ -212,7 +254,7 @@ Run from the repository root:
 - [x] **Phase 0 — Foundations:** monorepo, linting, formatting, Conventional Commits, CI
 - [x] **Phase 1 — Applications CRUD:** company, role, link, date, notes (PostgreSQL + Prisma, REST API, validation, Repository pattern)
 - [x] **Phase 2 — Pipeline:** Applied → Interview → Offer / Rejected (State pattern, status history, Kanban board)
-- [ ] **Phase 3 — Users:** sign up, log in, private data (JWT, guards, password hashing)
+- [x] **Phase 3 — Users:** sign up, log in, private data (JWT, guards, password hashing)
 - [ ] **Phase 4 — Reminders:** follow-up notifications (scheduled jobs, domain events)
 - [ ] **Phase 5 — Insights:** response rate, time per stage (aggregations, charts, caching)
 - [ ] **Phase 6 — Deploy:** Docker images and a public demo

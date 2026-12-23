@@ -12,10 +12,12 @@ import type {
   NewApplication,
   StatusChange,
 } from '../application.js';
-import { ApplicationsRepository } from './applications.repository.js';
+import { ApplicationsRepository, OwnerNotFoundError } from './applications.repository.js';
 
 /** Prisma error code for "the record to update or delete does not exist". */
 const RECORD_NOT_FOUND = 'P2025';
+/** Prisma error code for "foreign key constraint failed". */
+const FOREIGN_KEY_VIOLATION = 'P2003';
 
 /** ApplicationsRepository backed by PostgreSQL through Prisma. */
 @Injectable()
@@ -24,35 +26,49 @@ export class PrismaApplicationsRepository extends ApplicationsRepository {
     super();
   }
 
-  async create(data: NewApplication): Promise<Application> {
-    // A nested create runs both inserts in one transaction.
-    const row = await this.prisma.application.create({
-      data: {
-        ...data,
-        appliedAt: toDate(data.appliedAt),
-        statusChanges: { create: { toStatus: data.status } },
-      },
-    });
-    return toDomain(row);
+  async create(ownerId: string, data: NewApplication): Promise<Application> {
+    try {
+      // A nested create runs both inserts in one transaction.
+      const row = await this.prisma.application.create({
+        data: {
+          ...data,
+          userId: ownerId,
+          appliedAt: toDate(data.appliedAt),
+          statusChanges: { create: { toStatus: data.status } },
+        },
+      });
+      return toDomain(row);
+    } catch (error) {
+      // The only foreign key this insert can break is user_id: the history row points at the
+      // application created in the same transaction.
+      if (hasCode(error, FOREIGN_KEY_VIOLATION)) throw new OwnerNotFoundError(ownerId);
+      throw error;
+    }
   }
 
-  async findAll(): Promise<Application[]> {
+  async findAll(ownerId: string): Promise<Application[]> {
     const rows = await this.prisma.application.findMany({
+      where: { userId: ownerId },
       orderBy: [{ appliedAt: 'desc' }, { createdAt: 'desc' }],
     });
     return rows.map(toDomain);
   }
 
-  async findById(id: string): Promise<Application | null> {
-    const row = await this.prisma.application.findUnique({ where: { id } });
+  async findById(ownerId: string, id: string): Promise<Application | null> {
+    const row = await this.prisma.application.findUnique({ where: { id, userId: ownerId } });
     return row ? toDomain(row) : null;
   }
 
-  async update(id: string, changes: ApplicationChanges): Promise<Application | null> {
+  async update(
+    ownerId: string,
+    id: string,
+    changes: ApplicationChanges,
+  ): Promise<Application | null> {
     const { appliedAt, ...rest } = changes;
     try {
+      // A non-unique field next to the id narrows the match; no match → P2025 → null.
       const row = await this.prisma.application.update({
-        where: { id },
+        where: { id, userId: ownerId },
         data: { ...rest, ...(appliedAt !== undefined && { appliedAt: toDate(appliedAt) }) },
       });
       return toDomain(row);
@@ -62,9 +78,9 @@ export class PrismaApplicationsRepository extends ApplicationsRepository {
     }
   }
 
-  async delete(id: string): Promise<boolean> {
+  async delete(ownerId: string, id: string): Promise<boolean> {
     try {
-      await this.prisma.application.delete({ where: { id } });
+      await this.prisma.application.delete({ where: { id, userId: ownerId } });
       return true;
     } catch (error) {
       if (isRecordNotFound(error)) return false;
@@ -73,6 +89,7 @@ export class PrismaApplicationsRepository extends ApplicationsRepository {
   }
 
   async changeStatus(
+    ownerId: string,
     id: string,
     from: ApplicationStatus,
     to: ApplicationStatus,
@@ -81,7 +98,7 @@ export class PrismaApplicationsRepository extends ApplicationsRepository {
       // Compare-and-set: PostgreSQL locks the row and re-checks `status`, so
       // only one of two concurrent changes from the same status succeeds.
       const { count } = await tx.application.updateMany({
-        where: { id, status: from },
+        where: { id, userId: ownerId, status: from },
         data: { status: to },
       });
       if (count === 0) return null;
@@ -94,9 +111,9 @@ export class PrismaApplicationsRepository extends ApplicationsRepository {
     return row ? toDomain(row) : null;
   }
 
-  async findStatusHistory(id: string): Promise<StatusChange[] | null> {
+  async findStatusHistory(ownerId: string, id: string): Promise<StatusChange[] | null> {
     const application = await this.prisma.application.findUnique({
-      where: { id },
+      where: { id, userId: ownerId },
       // `sequence` keeps insertion order even when two changes share a timestamp.
       select: { statusChanges: { orderBy: { sequence: 'asc' } } },
     });
@@ -109,7 +126,8 @@ function toDate(day: string): Date {
   return new Date(`${day}T00:00:00.000Z`);
 }
 
-function toDomain(row: ApplicationRow): Application {
+/** The owner stays in the database: it is a query scope, not part of what the API returns. */
+function toDomain({ userId: _owner, ...row }: ApplicationRow): Application {
   return { ...row, appliedAt: row.appliedAt.toISOString().slice(0, 10) };
 }
 
@@ -124,5 +142,9 @@ function toStatusChange(row: StatusChangeRow): StatusChange {
 }
 
 function isRecordNotFound(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === RECORD_NOT_FOUND;
+  return hasCode(error, RECORD_NOT_FOUND);
+}
+
+function hasCode(error: unknown, code: string): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
 }

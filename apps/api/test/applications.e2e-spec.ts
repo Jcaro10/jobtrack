@@ -41,8 +41,20 @@ const complete = {
 describe('Applications (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  /** Logged in as the user registered before each test; keeps its cookies. */
+  let agent: ReturnType<typeof request.agent>;
 
-  const http = () => request(app.getHttpServer());
+  const http = () => agent;
+  const anonymous = () => request(app.getHttpServer());
+  /** A second, independent session for another user. */
+  const otherUser = async () => {
+    const other = request.agent(app.getHttpServer());
+    await other
+      .post('/auth/register')
+      .send({ email: 'other@example.com', password: 'another password' })
+      .expect(201);
+    return other;
+  };
   const count = () => prisma.application.count();
 
   beforeAll(async () => {
@@ -53,7 +65,74 @@ describe('Applications (e2e)', () => {
   });
 
   beforeEach(async () => {
-    await prisma.application.deleteMany();
+    await prisma.user.deleteMany(); // cascades to applications and refresh tokens
+    agent = request.agent(app.getHttpServer());
+    await agent
+      .post('/auth/register')
+      .send({ email: 'ana@example.com', password: 'correct horse battery' })
+      .expect(201);
+  });
+
+  describe('authentication', () => {
+    it.each([
+      ['post', '/applications'],
+      ['get', '/applications'],
+      ['get', `/applications/${MISSING_ID}`],
+      ['patch', `/applications/${MISSING_ID}`],
+      ['patch', `/applications/${MISSING_ID}/status`],
+      ['get', `/applications/${MISSING_ID}/status-history`],
+      ['delete', `/applications/${MISSING_ID}`],
+    ] as const)('rejects %s %s without a session with 401', async (method, path) => {
+      const response = await anonymous()[method](path).send(minimal).expect(401);
+
+      expect(response.body.message).toBe('Authentication required');
+      expect(await count()).toBe(0);
+    });
+
+    it('rejects creating with a valid token of a deleted user with 401 and stores nothing', async () => {
+      await prisma.user.deleteMany(); // the session cookies stay valid, but the owner is gone
+
+      const response = await http().post('/applications').send(minimal).expect(401);
+
+      expect(response.body.message).toBe('Authentication required');
+      expect(await count()).toBe(0);
+      expect(await prisma.statusChange.count()).toBe(0);
+    });
+  });
+
+  describe("another user's application", () => {
+    it('is invisible: every route answers 404 and nothing changes', async () => {
+      const created = await http().post('/applications').send(complete).expect(201);
+      const id = created.body.id as string;
+      const other = await otherUser();
+      const notFound = `Application ${id} not found`;
+
+      expect((await other.get('/applications').expect(200)).body).toEqual([]);
+      for (const call of [
+        other.get(`/applications/${id}`),
+        other.patch(`/applications/${id}`).send({ notes: 'hijacked' }),
+        other.patch(`/applications/${id}/status`).send({ status: 'OFFER' }),
+        other.get(`/applications/${id}/status-history`),
+        other.delete(`/applications/${id}`),
+      ]) {
+        expect((await call.expect(404)).body.message).toBe(notFound);
+      }
+
+      expect((await http().get(`/applications/${id}`).expect(200)).body).toEqual(created.body);
+      expect((await http().get(`/applications/${id}/status-history`)).body).toHaveLength(1);
+    });
+
+    it('is not listed next to my own', async () => {
+      await http().post('/applications').send(minimal).expect(201);
+      const other = await otherUser();
+      const theirs = await other.post('/applications').send(complete).expect(201);
+
+      const response = await http().get('/applications').expect(200);
+
+      expect(response.body).toHaveLength(1);
+      expect(response.body[0].id).not.toBe(theirs.body.id);
+      expect(response.body[0]).not.toHaveProperty('userId');
+    });
   });
 
   afterAll(async () => {

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "chosen": "02-closed-lane.html",
+  "handoffs": {
+    "02-closed-lane.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-17T18:36:06.840Z",
+      "startedAt": "2026-12-17T18:36:24.646Z",
+      "implementedAt": "2026-12-17T18:49:16.086Z",
+      "feature": "odd/tasks/jobtrack-fase-2-kanban.md",
+      "note": "Implemented in apps/web (React + TanStack Query + dnd-kit). API on :3001 via API_PROXY_TARGET because :3000 is taken by another container.",
+      "previewUrl": "http://localhost:5173/"
+    }
+  }
+}

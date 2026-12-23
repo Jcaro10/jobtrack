@@ -42,6 +42,9 @@ enum ApplicationSource {
 
 model Application {
   id            String             @id @default(uuid()) @db.Uuid
+  /// Owner. Every query is scoped by it, so users never see each other's applications.
+  userId        String             @map("user_id") @db.Uuid
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   company       String
   position      String
   status        ApplicationStatus
@@ -58,6 +61,7 @@ model Application {
   updatedAt     DateTime           @updatedAt @map("updated_at")
   statusChanges StatusChange[]
 
+  @@index([userId])
   @@map("applications")
 }
 
@@ -74,4 +78,36 @@ model StatusChange {
 
   @@index([applicationId, sequence])
   @@map("status_changes")
+}
+
+/// An account. Emails are stored lowercased, so they are unique case-insensitively. They are not
+/// trimmed: validation rejects emails with leading or trailing spaces.
+model User {
+  id            String         @id @default(uuid()) @db.Uuid
+  email         String         @unique
+  /// scrypt hash in the self-describing format produced by PasswordHasher (never the password).
+  passwordHash  String         @map("password_hash")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  refreshTokens RefreshToken[]
+  applications  Application[]
+
+  @@map("users")
+}
+
+/// A refresh token. Only its SHA-256 hash is stored. Every login starts a family; each refresh
+/// revokes the presented token and issues a new one in the same family. Presenting a revoked
+/// token again means it was stolen or replayed, so the whole family is revoked.
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId  String    @map("family_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([familyId])
+  @@map("refresh_tokens")
 }

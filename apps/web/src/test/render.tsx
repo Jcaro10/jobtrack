@@ -5,5 +5,8 @@ import type { ReactElement } from 'react';
 /** Renders with a fresh QueryClient per test (no retries, no shared cache). */
 export function renderWithQuery(ui: ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  return {
+    ...render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>),
+    client,
+  };
 }

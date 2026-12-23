@@ -41,7 +41,7 @@ body {
   font-weight: 600;
 }
 
-.top p {
+.top-title p {
   margin: 0;
   font-size: var(--fs-sm);
   line-height: 18px;
@@ -84,10 +84,22 @@ body {
 
 @media (max-width: 640px) {
   .top {
+    flex-wrap: wrap;
+    gap: var(--sp-2);
     padding: var(--sp-2) var(--sp-4);
   }
 
-  .top p {
+  /* The actions do not fit next to the title: they get their own row. */
+  .account {
+    flex: 1 1 100%;
+  }
+
+  .who {
+    flex: 1;
+    text-align: right;
+  }
+
+  .top-title p {
     display: none;
   }
 }

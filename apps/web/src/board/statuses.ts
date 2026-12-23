@@ -1,4 +1,4 @@
-import type { ApplicationStatus } from '../api/applications';
+import type { ApplicationSource, ApplicationStatus, WorkMode } from '../api/applications';
 
 /** Columns of the board, in pipeline order. */
 export const ACTIVE_STATUSES = [
@@ -32,6 +32,19 @@ export const STATUS_LABEL: Record<ApplicationStatus, string> = {
   ACCEPTED: 'Accepted',
   REJECTED: 'Rejected',
   WITHDRAWN: 'Withdrawn',
+};
+
+export const WORK_MODE_LABEL: Record<WorkMode, string> = {
+  REMOTE: 'Remote',
+  HYBRID: 'Hybrid',
+  ONSITE: 'On-site',
+};
+
+export const SOURCE_LABEL: Record<ApplicationSource, string> = {
+  LINKEDIN: 'LinkedIn',
+  REFERRAL: 'Referral',
+  COMPANY_SITE: 'Company site',
+  OTHER: 'Other',
 };
 
 export const EMPTY_MESSAGE: Record<ApplicationStatus, string> = {

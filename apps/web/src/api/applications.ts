@@ -20,6 +20,12 @@ export const APPLICATION_STATUSES = [
 ] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
+export const WORK_MODES = ['REMOTE', 'HYBRID', 'ONSITE'] as const;
+export type WorkMode = (typeof WORK_MODES)[number];
+
+export const APPLICATION_SOURCES = ['LINKEDIN', 'REFERRAL', 'COMPANY_SITE', 'OTHER'] as const;
+export type ApplicationSource = (typeof APPLICATION_SOURCES)[number];
+
 export interface Application {
   id: string;
   company: string;
@@ -29,17 +35,24 @@ export interface Application {
   appliedAt: string;
   jobUrl: string | null;
   location: string | null;
-  workMode: 'REMOTE' | 'HYBRID' | 'ONSITE' | null;
+  workMode: WorkMode | null;
   salaryRange: string | null;
   notes: string | null;
   contactName: string | null;
   contactEmail: string | null;
-  source: 'LINKEDIN' | 'REFERRAL' | 'COMPANY_SITE' | 'OTHER' | null;
+  source: ApplicationSource | null;
   createdAt: string;
   updatedAt: string;
   /** Statuses the API allows next, in pipeline order; empty for a final status. */
   allowedNext: ApplicationStatus[];
 }
+
+type RequiredField = 'company' | 'position' | 'status' | 'appliedAt';
+type ServerField = 'id' | 'createdAt' | 'updatedAt' | 'allowedNext';
+
+/** Body of `POST /applications`. */
+export type NewApplication = Pick<Application, RequiredField> &
+  Partial<Omit<Application, RequiredField | ServerField>>;
 
 export interface StatusChange {
   id: string;
@@ -52,6 +65,10 @@ export interface StatusChange {
 
 export function fetchApplications(): Promise<Application[]> {
   return request('/applications');
+}
+
+export function createApplication(data: NewApplication): Promise<Application> {
+  return request('/applications', { method: 'POST', body: JSON.stringify(data) });
 }
 
 export function fetchStatusHistory(id: string): Promise<StatusChange[]> {

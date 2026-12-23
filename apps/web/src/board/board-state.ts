@@ -16,7 +16,8 @@ export function dropState(status: ApplicationStatus, dragged: Application | null
 
 /**
  * Optimistic version of the board after a move. The moved card gets no
- * `allowedNext` until the API answers, so it cannot be moved twice meanwhile.
+ * `allowedNext` until the API answers, so it cannot be moved twice meanwhile,
+ * and no follow-up: the move just dealt with it and the API sets the next one.
  */
 export function moveApplication(
   applications: Application[],
@@ -24,6 +25,8 @@ export function moveApplication(
   status: ApplicationStatus,
 ): Application[] {
   return applications.map((application) =>
-    application.id === id ? { ...application, status, allowedNext: [] } : application,
+    application.id === id
+      ? { ...application, status, allowedNext: [], followUpAt: null }
+      : application,
   );
 }

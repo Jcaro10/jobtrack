@@ -1,4 +1,5 @@
 import type { Application, ApplicationChanges, NewApplication } from '../api/applications';
+import { today } from '../dates';
 import { EMAIL_ERROR, EMAIL_PATTERN } from '../email';
 
 /** What the form fields hold: always text, empty when not filled in. */
@@ -55,13 +56,6 @@ export function toFormValues(application: Application): FormValues {
 export function hasDetails(values: FormValues): boolean {
   const { location, workMode, salaryRange, source, contactName, contactEmail, notes } = values;
   return [location, workMode, salaryRange, source, contactName, contactEmail, notes].some(Boolean);
-}
-
-/** The user's calendar day; `toISOString` would give the UTC one. */
-function today(): string {
-  const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 /** Mirrors the API rules, so mistakes show next to their field before sending. */

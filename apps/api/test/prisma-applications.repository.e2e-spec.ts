@@ -86,6 +86,38 @@ describe('PrismaApplicationsRepository (integration)', () => {
     await close();
   });
 
+  describe('follow-up date', () => {
+    it('is stored on create, replaced by a status change and read back as a day', async () => {
+      const created = await repository.create(owner, { ...applied, followUpAt: '2026-12-08' });
+      expect(created.followUpAt).toBe('2026-12-08');
+
+      const moved = await repository.changeStatus(
+        owner,
+        created.id,
+        'APPLIED',
+        'OFFER',
+        '2026-12-25',
+      );
+      expect(moved?.followUpAt).toBe('2026-12-25');
+      expect((await repository.findById(owner, created.id))?.followUpAt).toBe('2026-12-25');
+    });
+
+    it('is not updated when the stored status is no longer the expected one', async () => {
+      const created = await repository.create(owner, applied);
+      await repository.changeStatus(owner, created.id, 'APPLIED', 'REJECTED');
+
+      const stale = await repository.update(
+        owner,
+        created.id,
+        { followUpAt: '2026-12-27' },
+        'APPLIED',
+      );
+
+      expect(stale).toBeNull();
+      expect((await repository.findById(owner, created.id))?.followUpAt).toBeNull();
+    });
+  });
+
   describe('changeStatus', () => {
     it('changes nothing when the stored status is no longer the expected one', async () => {
       const created = await repository.create(owner, applied);

@@ -21,8 +21,9 @@ import { CardBody } from './Card';
 import { ClosedLane } from './ClosedLane';
 import { Column } from './Column';
 import { DetailDialog } from './DetailDialog';
+import { FollowUps } from './FollowUps';
 import { useApplications, useChangeStatus } from './queries';
-import { ACTIVE_STATUSES, STATUS_LABEL } from './statuses';
+import { ACTIVE_STATUSES, STATUS_LABEL, formatDate } from './statuses';
 
 interface MoveError {
   company: string;
@@ -46,7 +47,8 @@ export function Board() {
   const applications = useApplications();
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [deleted, setDeleted] = useState('');
+  /** What just happened, for screen readers. */
+  const [notice, setNotice] = useState('');
   const [moveError, setMoveError] = useState<MoveError | null>(null);
   const changeStatus = useChangeStatus((application, error) =>
     setMoveError({
@@ -156,8 +158,15 @@ export function Board() {
         </div>
       )}
       <span className="visually-hidden" aria-live="polite">
-        {deleted}
+        {notice}
       </span>
+      <FollowUps
+        applications={list}
+        onView={setSelectedId}
+        onSnoozed={({ company, followUpAt }) =>
+          setNotice(`You will see ${company} again on ${formatDate(followUpAt!)}.`)
+        }
+      />
       <main
         id="board"
         tabIndex={-1}
@@ -193,7 +202,7 @@ export function Board() {
           application={selected}
           onClose={() => setSelectedId(null)}
           onMove={move}
-          onDeleted={({ company }) => setDeleted(`Deleted ${company}.`)}
+          onDeleted={({ company }) => setNotice(`Deleted ${company}.`)}
         />
       )}
     </DndContext>

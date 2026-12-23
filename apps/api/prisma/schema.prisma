@@ -56,6 +56,8 @@ model Application {
   notes         String?
   contactName   String?            @map("contact_name")
   contactEmail  String?            @map("contact_email")
+  /// Day to follow up on it. Null when its status expects no answer or the user cleared it.
+  followUpAt    DateTime?          @map("follow_up_at") @db.Date
   source        ApplicationSource?
   createdAt     DateTime           @default(now()) @map("created_at")
   updatedAt     DateTime           @updatedAt @map("updated_at")

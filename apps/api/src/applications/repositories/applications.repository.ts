@@ -38,18 +38,22 @@ export abstract class ApplicationsRepository {
 
   abstract findById(ownerId: string, id: string): Promise<Application | null>;
 
-  /** Returns `null` when no application has that id. */
+  /**
+   * Returns `null` when no application has that id or, if `expectedStatus` is given,
+   * when its status is no longer that one.
+   */
   abstract update(
     ownerId: string,
     id: string,
     changes: ApplicationChanges,
+    expectedStatus?: ApplicationStatus,
   ): Promise<Application | null>;
 
   /** Returns `false` when no application has that id. Its history is removed too. */
   abstract delete(ownerId: string, id: string): Promise<boolean>;
 
   /**
-   * Moves the application from `from` to `to` and appends the change to its
+   * Moves the application from `from` to `to`, replaces its follow-up date and appends the change to its
    * history, atomically. It only applies when the stored status is still
    * `from` (compare-and-set), so two concurrent requests cannot both win.
    * Returns `null` when no application has that id or its status is no longer `from`.
@@ -59,6 +63,7 @@ export abstract class ApplicationsRepository {
     id: string,
     from: ApplicationStatus,
     to: ApplicationStatus,
+    followUpAt?: string | null,
   ): Promise<Application | null>;
 
   /** Oldest change first. Returns `null` when no application has that id. */

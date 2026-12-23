@@ -28,6 +28,9 @@ export abstract class ApplicationStatusState {
   /** Statuses this one can move to, in pipeline order. */
   abstract readonly allowedNext: readonly ApplicationStatus[];
 
+  /** Days to wait for an answer before following up; `null` when none is expected. */
+  abstract readonly followUpDays: number | null;
+
   /** A final status cannot change anymore. */
   get isFinal(): boolean {
     return this.allowedNext.length === 0;
@@ -46,13 +49,18 @@ export abstract class ApplicationStatusState {
   }
 }
 
+/** Once the company has answered, silence is shorter than after applying. */
+const STAGE_FOLLOW_UP_DAYS = 5;
+
 class WishlistState extends ApplicationStatusState {
   readonly status = 'WISHLIST';
   readonly allowedNext = ['APPLIED', 'WITHDRAWN'] as const;
+  readonly followUpDays = null;
 }
 
 class AppliedState extends ApplicationStatusState {
   readonly status = 'APPLIED';
+  readonly followUpDays = 7;
   readonly allowedNext = [
     'SCREENING',
     'TECHNICAL_INTERVIEW',
@@ -65,6 +73,7 @@ class AppliedState extends ApplicationStatusState {
 
 class ScreeningState extends ApplicationStatusState {
   readonly status = 'SCREENING';
+  readonly followUpDays = STAGE_FOLLOW_UP_DAYS;
   readonly allowedNext = [
     'TECHNICAL_INTERVIEW',
     'FINAL_INTERVIEW',
@@ -76,22 +85,26 @@ class ScreeningState extends ApplicationStatusState {
 
 class TechnicalInterviewState extends ApplicationStatusState {
   readonly status = 'TECHNICAL_INTERVIEW';
+  readonly followUpDays = STAGE_FOLLOW_UP_DAYS;
   readonly allowedNext = ['FINAL_INTERVIEW', 'OFFER', 'REJECTED', 'WITHDRAWN'] as const;
 }
 
 class FinalInterviewState extends ApplicationStatusState {
   readonly status = 'FINAL_INTERVIEW';
+  readonly followUpDays = STAGE_FOLLOW_UP_DAYS;
   readonly allowedNext = ['OFFER', 'REJECTED', 'WITHDRAWN'] as const;
 }
 
 class OfferState extends ApplicationStatusState {
   readonly status = 'OFFER';
+  readonly followUpDays = STAGE_FOLLOW_UP_DAYS;
   readonly allowedNext = ['ACCEPTED', 'REJECTED', 'WITHDRAWN'] as const;
 }
 
 /** Shared by ACCEPTED, REJECTED and WITHDRAWN: the pipeline ends there. */
 class FinalState extends ApplicationStatusState {
   readonly allowedNext = [] as const;
+  readonly followUpDays = null;
 
   constructor(readonly status: ApplicationStatus) {
     super();

@@ -17,7 +17,8 @@ decisions.
 
 🚧 People sign up, log in and move their own applications across a Kanban board,
 where they can also add, edit and delete them. Applications that have been quiet for
-days show up above the board as a reminder to follow up. See the [roadmap](#roadmap).
+days show up above the board as a reminder to follow up, and the Insights view shows
+how many get an answer and how long each stage takes. See the [roadmap](#roadmap).
 
 ## Tech stack
 
@@ -221,6 +222,11 @@ Every change, including the initial status (`from: null`), is recorded with
 `GET /applications/:id/status-history`. Deleting an application deletes its
 history.
 
+`GET /insights` summarizes the user's applications: how many were `sent`, `replied`
+(a rejection is a reply too), `interviewed` and `offered`; the median days in each
+finished stage (`stages`); and the replies by source (`sources`). The exact rules are in
+[ADR 0008](docs/adr/0008-insights-computed-on-read.md).
+
 Errors: invalid input or unknown properties return `400` and store nothing; an
 `:id` that is not a UUID returns `400`; an unknown id returns `404`. A status
 change the pipeline does not allow (including to the same status), or one that
@@ -261,7 +267,7 @@ Run from the repository root:
 - [x] **Phase 2 — Pipeline:** Applied → Interview → Offer / Rejected (State pattern, status history, Kanban board)
 - [x] **Phase 3 — Users:** sign up, log in, private data (JWT, guards, password hashing)
 - [ ] **Phase 4 — Reminders:** follow-up reminders on the board (done), by email with a scheduled job (after the deploy)
-- [ ] **Phase 5 — Insights:** response rate, time per stage (aggregations, charts, caching)
+- [x] **Phase 5 — Insights:** response rate, time per stage, replies by source (aggregations, charts)
 - [ ] **Phase 6 — Deploy:** Docker images and a public demo
 
 ## Contributing

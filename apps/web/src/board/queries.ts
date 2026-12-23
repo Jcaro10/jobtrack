@@ -14,6 +14,8 @@ import {
 import { moveApplication } from './board-state';
 
 const applicationsKey = ['applications'] as const;
+/** Under `applications`, so a status change refreshes the insights too. */
+export const insightsKey = ['applications', 'insights'] as const;
 const historyKey = (id: string) => ['applications', id, 'status-history'] as const;
 
 export function useApplications() {
@@ -39,6 +41,7 @@ export function useSaveApplication() {
           : list && [saved, ...list],
       );
       void queryClient.invalidateQueries({ queryKey: applicationsKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: insightsKey });
     },
   });
 }
@@ -56,6 +59,7 @@ export function useDeleteApplication(onDeleted: (application: Application) => vo
         list?.filter((application) => application.id !== deleted.id),
       );
       void queryClient.invalidateQueries({ queryKey: applicationsKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: insightsKey });
       onDeleted(deleted);
     },
   });

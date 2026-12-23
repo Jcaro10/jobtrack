@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import type { Application, ApplicationStatus, StatusChange } from '../api/applications';
+import type { Insights } from '../api/insights';
 
 const ALLOWED_NEXT: Record<ApplicationStatus, ApplicationStatus[]> = {
   WISHLIST: ['APPLIED', 'WITHDRAWN'],
@@ -18,6 +19,18 @@ const ALLOWED_NEXT: Record<ApplicationStatus, ApplicationStatus[]> = {
   ACCEPTED: [],
   REJECTED: [],
   WITHDRAWN: [],
+};
+
+/** What the API answers before anything is sent. */
+export const NO_INSIGHTS: Insights = {
+  sent: 0,
+  replied: 0,
+  interviewed: 0,
+  offered: 0,
+  stages: (
+    ['APPLIED', 'SCREENING', 'TECHNICAL_INTERVIEW', 'FINAL_INTERVIEW', 'OFFER'] as const
+  ).map((status) => ({ status, finished: 0, medianDays: null })),
+  sources: [],
 };
 
 let nextId = 1;
@@ -90,6 +103,8 @@ export interface FakeApi {
   /** Makes the next GET /applications answer with this status code. */
   failNextList(status: number): void;
   setHistory(id: string, history: StatusChange[]): void;
+  /** What GET /insights answers from now on (`NO_INSIGHTS` by default). */
+  setInsights(insights: Insights): void;
 }
 
 /**
@@ -102,6 +117,7 @@ export function fakeApi(initial: Application[]): FakeApi {
   let nextFailure: { status: number; body: unknown } | null = null;
   let hold: Promise<void> | null = null;
   let listFailure: number | null = null;
+  let insights = NO_INSIGHTS;
   const session: FakeSession = { access: true, refresh: 'ok' };
   const accounts = new Map([[ACCOUNT.email, { ...ACCOUNT }]]);
   const holds = new Map<string, Promise<void>>();
@@ -186,7 +202,9 @@ export function fakeApi(initial: Application[]): FakeApi {
       }
     }
 
-    if (url.startsWith('/api/applications') && !session.access) return unauthorized();
+    if (!session.access) return unauthorized();
+
+    if (method === 'GET' && url === '/api/insights') return json(200, insights);
 
     if (method === 'GET' && url === '/api/applications') {
       if (listFailure !== null) {
@@ -276,6 +294,9 @@ export function fakeApi(initial: Application[]): FakeApi {
     },
     setHistory(id, history) {
       histories.set(id, history);
+    },
+    setInsights(next) {
+      insights = next;
     },
     holdNextStatusChange() {
       let release = () => {};

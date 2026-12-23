@@ -1,11 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { fetchMe, logout, refreshSession, type User } from './api/auth';
 import { ApiError, onSessionExpired } from './api/http';
 import { AuthScreen } from './auth/AuthScreen';
 import { Logo } from './auth/Logo';
 import { AddApplication } from './board/AddApplication';
 import { Board } from './board/Board';
+import { InsightsView } from './insights/InsightsView';
 
 type Session =
   | { status: 'loading' }
@@ -22,7 +23,15 @@ async function restoreSession(): Promise<User | null> {
   }
 }
 
+function subscribeToHash(onChange: () => void) {
+  window.addEventListener('hashchange', onChange);
+  return () => window.removeEventListener('hashchange', onChange);
+}
+
 function App() {
+  // Two views do not need a router: the address keeps the current one on reload and Back.
+  const showInsights =
+    useSyncExternalStore(subscribeToHash, () => window.location.hash) === '#insights';
   const queryClient = useQueryClient();
   const [session, setSessionState] = useState<Session>({ status: 'loading' });
   const current = useRef<Session>(session);
@@ -97,6 +106,14 @@ function App() {
           <h1>JobTrack</h1>
           <p>Track your job applications from first contact to offer.</p>
         </div>
+        <nav className="views" aria-label="Views">
+          <a href="#" aria-current={showInsights ? undefined : 'page'}>
+            Board
+          </a>
+          <a href="#insights" aria-current={showInsights ? 'page' : undefined}>
+            Insights
+          </a>
+        </nav>
         <div className="account">
           <AddApplication />
           <span className="who">
@@ -108,7 +125,7 @@ function App() {
           </button>
         </div>
       </header>
-      <Board />
+      {showInsights ? <InsightsView /> : <Board />}
     </div>
   );
 }

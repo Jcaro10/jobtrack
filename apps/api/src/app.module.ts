@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 import { ApplicationsModule } from './applications/applications.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { JwtAuthGuard } from './auth/jwt-auth.guard.js';
+import { InsightsModule } from './insights/insights.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
@@ -17,6 +18,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     PrismaModule,
     AuthModule,
     ApplicationsModule,
+    InsightsModule,
   ],
   controllers: [AppController],
   providers: [

@@ -74,3 +74,9 @@ export interface StatusChange {
   to: ApplicationStatus;
   changedAt: Date;
 }
+
+/** What statistics need from an application: how it was found and when it reached each status. */
+export interface ApplicationTimeline extends Pick<Application, 'source' | 'appliedAt'> {
+  /** Oldest first; the first one is the initial status. */
+  changes: Pick<StatusChange, 'to' | 'changedAt'>[];
+}

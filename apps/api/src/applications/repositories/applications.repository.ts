@@ -3,6 +3,7 @@ import type {
   ApplicationChanges,
   ApplicationStatus,
   NewApplication,
+  ApplicationTimeline,
   StatusChange,
 } from '../application.js';
 
@@ -68,4 +69,7 @@ export abstract class ApplicationsRepository {
 
   /** Oldest change first. Returns `null` when no application has that id. */
   abstract findStatusHistory(ownerId: string, id: string): Promise<StatusChange[] | null>;
+
+  /** The timeline of every application of the owner, in no particular order. */
+  abstract findTimelines(ownerId: string): Promise<ApplicationTimeline[]>;
 }

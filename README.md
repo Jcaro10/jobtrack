@@ -15,8 +15,9 @@ decisions.
 
 ## Status
 
-🚧 **Phase 1 — Applications CRUD.** The API can create, list, read, update and
-delete job applications stored in PostgreSQL. See the [roadmap](#roadmap).
+🚧 **Phase 3 — Users** is done: people sign up, log in and move their own
+applications across a Kanban board. Creating and editing applications is only
+available through the API for now. See the [roadmap](#roadmap).
 
 ## Tech stack
 

@@ -1,0 +1,17 @@
+# Accepted advisories. Each one is explained in SECURITY.md and shows up again
+# after its date.
+
+[[IgnoredVulns]]
+id = "GHSA-7589-6fvf-x4pw"
+ignoreUntil = 2027-03-31
+reason = "effect: only the Prisma CLI uses it, on our own config"
+
+[[IgnoredVulns]]
+id = "GHSA-3924-r96c-gp9w"
+ignoreUntil = 2027-03-31
+reason = "minimatch: only the Nest CLI uses it, on our own files"
+
+[[IgnoredVulns]]
+id = "GHSA-f763-mv98-7rv9"
+ignoreUntil = 2027-03-31
+reason = "mysql2: only the Prisma CLI installs it; this project uses PostgreSQL"
